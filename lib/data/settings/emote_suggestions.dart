@@ -3,7 +3,7 @@ enum EmoteSuggestions {
   /// One row per emote, with its name and where it's from, like chatters and commands.
   list,
 
-  /// One row of emote images without names, below the chatter and command rows.
+  /// One row of emote images without names, below a row of name pills for chatters and commands.
   compact,
 
   /// No emote suggestions. Chatters and commands are still suggested.
@@ -16,6 +16,6 @@ enum EmoteSuggestions {
   /// Whether emotes matching the typed word are looked up at all.
   bool get suggestsEmotes => this != off;
 
-  /// Whether the matching emotes are shown in their own row of images instead of as list rows.
-  bool get showsEmoteRow => this == compact;
+  /// Whether the suggestions are rows scrolling sideways (name pills, emote images) instead of a list.
+  bool get compactLayout => this == compact;
 }

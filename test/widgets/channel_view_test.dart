@@ -465,28 +465,17 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('compact emote suggestions are a row of images, and off leaves only the chatters', (tester) async {
+  testWidgets('compact suggestions are a row of name pills and a row of emotes, off leaves only the chatters', (
+    tester,
+  ) async {
     final mediaQuery = statusBarOnly();
     addTearDown(mediaQuery.dispose);
     final channel = await showChannel(tester, mediaQuery);
     (channel.client as FakeClient).globals.emotes.change([
-      Emote(id: 'ro', name: 'roPog', mipmap: ['https://example.com/ro'], source: _TestSource()),
+      for (final name in ['roPog', 'roHype', 'roSad', 'roLUL', 'roWave'])
+        Emote(id: name, name: name, mipmap: ['https://example.com/$name'], source: _TestSource()),
     ]);
-    // Changed on the stored object without saving it: a Hive write in a test's fake time never finishes.
-    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
-    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.list);
-    Finder row(String title) => find.descendant(of: find.byType(Tile), matching: find.text(title));
-    Finder emoteInRow() => find.byWidgetPredicate((w) => w is Tooltip && w.message == 'roPog');
-
-    // "ro" matches the emote and Ronni, who wrote in the chat.
-    chatSettings.emoteSuggestions = EmoteSuggestions.compact;
-    await tester.enterText(composer(), 'hi ro');
-    await tester.pump();
-    expect(row('Ronni'), findsOneWidget);
-    expect(row('roPog'), findsNothing);
-    expect(emoteInRow(), findsOneWidget);
-
-    // A second chatter: the rows above the emotes end in the middle of it, so it's clear the list scrolls.
+    // A second chatter next to Ronni, who wrote the chat's messages.
     channel.channelMessages.add(
       ChannelMessageChat(
         message: irc.Message.fromEvent(
@@ -496,33 +485,51 @@ void main() {
         channel: channel,
       ),
     );
-    await tester.enterText(composer(), 'hi r');
-    await tester.enterText(composer(), 'hi ro');
-    await tester.pump();
-    await tester.pump();
-    final rows = tester.getRect(find.ancestor(of: row('Ronni'), matching: find.byType(ListView)));
-    // Rocky wrote last, so Ronni is the second row.
-    final second = tester.getRect(find.ancestor(of: find.text('Ronni'), matching: find.byType(Tile)));
-    expect(rows.bottom, moreOrLessEquals(second.top + second.height / 2));
+    // Changed on the stored object without saving it: a Hive write in a test's fake time never finishes.
+    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
+    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.list);
+    Finder row(String title) => find.descendant(of: find.byType(Tile), matching: find.text(title));
+    Finder pill(String label) => find.descendant(of: find.byType(Pressable), matching: find.text(label));
+    Finder emoteInRow(String name) => find.byWidgetPredicate((w) => w is Tooltip && w.message == name);
+    Future<void> type(String text) async {
+      await tester.enterText(composer(), text);
+      await tester.pump();
+      // The list measures its first row and is sized from it in the next frame.
+      await tester.pump();
+    }
 
-    // That half row fades out above the emotes, until the list is scrolled to its end.
-    BlendMode fade() =>
-        tester.widget<ShaderMask>(find.ancestor(of: row('Ronni'), matching: find.byType(ShaderMask))).blendMode;
-    expect(fade(), BlendMode.dstIn);
-    await tester.drag(row('Rocky'), const Offset(0.0, -200.0));
-    await tester.pumpAndSettle();
-    expect(fade(), BlendMode.dst);
+    // The list: one row per match, ending in the middle of the fifth, so it's clear the list scrolls.
+    await type('hi ro');
+    final list = tester.getRect(find.ancestor(of: row('Rocky'), matching: find.byType(ListView)));
+    // Rocky, Ronni, then the emotes alphabetically: roHype, roLUL, roPog.
+    final fifth = tester.getRect(find.ancestor(of: row('roPog'), matching: find.byType(Tile)));
+    expect(list.bottom, moreOrLessEquals(fifth.top + fifth.height / 2));
 
-    await tester.tap(emoteInRow());
+    chatSettings.emoteSuggestions = EmoteSuggestions.compact;
+    await type('hi r');
+    await type('hi ro');
+    expect(find.byType(Tile), findsNothing);
+    expect(pill('Ronni'), findsOneWidget);
+    expect(pill('Rocky'), findsOneWidget);
+    expect(emoteInRow('roPog'), findsOneWidget);
+    // Side by side, with the emotes below them.
+    expect(tester.getCenter(pill('Rocky')).dy, tester.getCenter(pill('Ronni')).dy);
+    expect(tester.getTopLeft(emoteInRow('roPog')).dy, greaterThan(tester.getBottomLeft(pill('Ronni')).dy));
+
+    await tester.tap(pill('Ronni'));
+    await tester.pump();
+    expect(tester.widget<TextField>(composer()).controller!.text, 'hi ronni ');
+
+    await type('hi ro');
+    await tester.tap(emoteInRow('roPog'));
     await tester.pump();
     expect(tester.widget<TextField>(composer()).controller!.text, 'hi roPog ');
 
     chatSettings.emoteSuggestions = EmoteSuggestions.off;
-    await tester.enterText(composer(), 'hi ro');
-    await tester.pump();
+    await type('hi ro');
     expect(row('Ronni'), findsOneWidget);
     expect(row('roPog'), findsNothing);
-    expect(emoteInRow(), findsNothing);
+    expect(emoteInRow('roPog'), findsNothing);
 
     await finish(tester);
   });

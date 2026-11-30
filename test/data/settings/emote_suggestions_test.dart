@@ -11,13 +11,13 @@ void main() {
     expect(EmoteSuggestions.fromName('grid'), EmoteSuggestions.list);
   });
 
-  test('only off stops looking up emotes, and only compact shows them as a row', () {
+  test('only off stops looking up emotes, and only compact lays them out in rows', () {
     expect(EmoteSuggestions.list.suggestsEmotes, isTrue);
     expect(EmoteSuggestions.compact.suggestsEmotes, isTrue);
     expect(EmoteSuggestions.off.suggestsEmotes, isFalse);
-    expect(EmoteSuggestions.list.showsEmoteRow, isFalse);
-    expect(EmoteSuggestions.compact.showsEmoteRow, isTrue);
-    expect(EmoteSuggestions.off.showsEmoteRow, isFalse);
+    expect(EmoteSuggestions.list.compactLayout, isFalse);
+    expect(EmoteSuggestions.compact.compactLayout, isTrue);
+    expect(EmoteSuggestions.off.compactLayout, isFalse);
   });
 
   test('chat settings start with the list and save a change by name', () {
