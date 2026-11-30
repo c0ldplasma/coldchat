@@ -19,8 +19,8 @@ class ChatSettings extends HiveObject {
 
   /// [EmoteSuggestions.name] of how emotes are suggested while typing. Saved as a name rather than an enum, so it
   /// needs no adapter of its own.
-  @HiveField(3, defaultValue: 'list')
-  String emoteSuggestionsName = EmoteSuggestions.list.name;
+  @HiveField(3, defaultValue: 'compact')
+  String emoteSuggestionsName = EmoteSuggestions.compact.name;
 
   EmoteSuggestions get emoteSuggestions => EmoteSuggestions.fromName(emoteSuggestionsName);
 

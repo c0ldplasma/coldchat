@@ -851,6 +851,10 @@ class _SuggestionsState extends State<_Suggestions> {
   static const _emoteSize = 32.0;
   static const _listPadding = 6.0;
 
+  /// For the rows scrolling sideways: they take a sideways drag even when everything fits (and just overscroll), so
+  /// the drag doesn't fall through to the home page's tabs and switch the channel.
+  static const _sidewaysPhysics = AlwaysScrollableScrollPhysics();
+
   /// A row's height, measured from the first one: it grows with the system's text size. The list is cut off in the
   /// middle of a row, so a row that doesn't fit always shows half and says that the list scrolls.
   double? _rowHeight;
@@ -909,6 +913,7 @@ class _SuggestionsState extends State<_Suggestions> {
     final theme = Theme.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      physics: _sidewaysPhysics,
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
       child: Row(
         children: [
@@ -952,6 +957,7 @@ class _SuggestionsState extends State<_Suggestions> {
     height: _emoteSize + 16.0,
     child: ListView.builder(
       scrollDirection: Axis.horizontal,
+      physics: _sidewaysPhysics,
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
       itemCount: emotes.length,
       itemBuilder: (context, index) {

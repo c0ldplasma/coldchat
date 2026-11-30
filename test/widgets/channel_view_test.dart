@@ -121,7 +121,13 @@ void main() {
 
   /// Shows a [ChannelView] with 20 messages under a [MediaQuery] taken from [mediaQuery], which the test changes to
   /// open the keyboard or move the status bar.
-  Future<Channel> showChannel(WidgetTester tester, ValueNotifier<MediaQueryData> mediaQuery) async {
+  ///
+  /// With [pages] the view is the first page of a [PageView], like the home page's channel tabs.
+  Future<Channel> showChannel(
+    WidgetTester tester,
+    ValueNotifier<MediaQueryData> mediaQuery, {
+    PageController? pages,
+  }) async {
     final client = FakeClient(transmitter: transmitter);
     final channel = Channel(client: client, name: '#ronni');
     addTearDown(channel.close);
@@ -171,7 +177,15 @@ void main() {
             // The emote panel is the home page's, in the keyboard's place.
             child: EmotePanelHost(
               channel: () => channel,
-              child: Material(child: channelView),
+              child: pages == null
+                  ? Material(child: channelView)
+                  : PageView(
+                      controller: pages,
+                      children: [
+                        Material(child: channelView),
+                        const SizedBox.shrink(),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -441,6 +455,10 @@ void main() {
     (channel.client as FakeClient).globals.emotes.change([
       Emote(id: 'pog', name: 'PogChamp', mipmap: ['https://example.com/pog'], source: _TestSource()),
     ]);
+    // The list layout, whose rows show the emote's name. Changed without saving, see the compact test below.
+    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
+    chatSettings.emoteSuggestions = EmoteSuggestions.list;
+    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.compact);
     await tester.runAsync(loggedInConnecting);
     channel.transmitterJoin.joined();
     await tester.pump();
@@ -462,6 +480,50 @@ void main() {
     // The transmitter is shared by every test here: leave it logged in but connecting again, as the next test expects.
     channel.transmitterJoin.parted();
     await tester.runAsync(loggedInConnecting);
+    await finish(tester);
+  });
+
+  testWidgets('swiping the compact suggestions sideways stays in them, also when they fit, and keeps the tab', (
+    tester,
+  ) async {
+    final mediaQuery = statusBarOnly();
+    addTearDown(mediaQuery.dispose);
+    final pages = PageController();
+    addTearDown(pages.dispose);
+    final channel = await showChannel(tester, mediaQuery, pages: pages);
+    (channel.client as FakeClient).globals.emotes.change([
+      Emote(id: 'roPog', name: 'roPog', mipmap: ['https://example.com/roPog'], source: _TestSource()),
+    ]);
+    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
+    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.compact);
+    chatSettings.emoteSuggestions = EmoteSuggestions.compact;
+    await tester.enterText(composer(), 'hi ro');
+    await tester.pump();
+
+    // One pill and one emote: neither row has anything to scroll.
+    final emote = find.byWidgetPredicate((w) => w is Tooltip && w.message == 'roPog');
+    final pill = find.descendant(of: find.byType(Pressable), matching: find.text('Ronni'));
+    // Checked while the finger is still down: a short drag of the tabs would snap back once it's lifted.
+    for (final row in [emote, pill]) {
+      final gesture = await tester.startGesture(tester.getCenter(row));
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(-30.0, 0.0));
+        await tester.pump();
+      }
+      expect(pages.page, 0.0);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+    // The chat itself still swipes to the next tab.
+    final gesture = await tester.startGesture(tester.getCenter(find.byType(ChatView)));
+    for (var i = 0; i < 5; i++) {
+      await gesture.moveBy(const Offset(-30.0, 0.0));
+      await tester.pump();
+    }
+    expect(pages.page, greaterThan(0.0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
     await finish(tester);
   });
 
@@ -487,7 +549,7 @@ void main() {
     );
     // Changed on the stored object without saving it: a Hive write in a test's fake time never finishes.
     final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
-    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.list);
+    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.compact);
     Finder row(String title) => find.descendant(of: find.byType(Tile), matching: find.text(title));
     Finder pill(String label) => find.descendant(of: find.byType(Pressable), matching: find.text(label));
     Finder emoteInRow(String name) => find.byWidgetPredicate((w) => w is Tooltip && w.message == name);
@@ -499,6 +561,7 @@ void main() {
     }
 
     // The list: one row per match, ending in the middle of the fifth, so it's clear the list scrolls.
+    chatSettings.emoteSuggestions = EmoteSuggestions.list;
     await type('hi ro');
     final list = tester.getRect(find.ancestor(of: row('Rocky'), matching: find.byType(ListView)));
     // Rocky, Ronni, then the emotes alphabetically: roHype, roLUL, roPog.
