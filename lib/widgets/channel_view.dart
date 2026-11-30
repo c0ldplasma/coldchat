@@ -845,6 +845,22 @@ class _SuggestionsState extends State<_Suggestions> {
   /// middle of a row, so a row that doesn't fit always shows half and says that the list scrolls.
   double? _rowHeight;
 
+  /// Whether rows are scrolled out of view below the list. In the compact layout their edge then fades out above the
+  /// emote row, instead of being cut off by a hard line.
+  bool _moreBelow = false;
+
+  bool _onScroll(Notification notification) {
+    final metrics = switch (notification) {
+      ScrollMetricsNotification(:final metrics) => metrics,
+      ScrollNotification(:final metrics) => metrics,
+      _ => null,
+    };
+    if (metrics == null) return false;
+    final moreBelow = metrics.extentAfter > 0.0;
+    if (moreBelow != _moreBelow) setState(() => _moreBelow = moreBelow);
+    return false;
+  }
+
   Widget _tile(AutocompletionItem item) => Tile(
     onTap: item.onTap,
     onLongPress: item.onLongPress,
@@ -867,16 +883,31 @@ class _SuggestionsState extends State<_Suggestions> {
           if (items.isNotEmpty)
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: _listPadding + rowHeight * (emoteRow.isEmpty ? 4.5 : 1.5)),
-              child: ListView(
-                shrinkWrap: true,
-                padding: EdgeInsets.only(top: _listPadding, bottom: emoteRow.isEmpty ? _listPadding : 0.0),
-                children: [
-                  for (final (index, item) in items.indexed)
-                    if (index == 0)
-                      SizeReporter(onSize: (size) => setState(() => _rowHeight = size.height), child: _tile(item))
-                    else
-                      _tile(item),
-                ],
+              child: NotificationListener<Notification>(
+                onNotification: _onScroll,
+                // Always in the tree, so turning the fade on and off keeps the list and its scroll position; `dst`
+                // ignores the gradient and shows the rows unchanged.
+                child: ShaderMask(
+                  blendMode: emoteRow.isNotEmpty && _moreBelow ? BlendMode.dstIn : BlendMode.dst,
+                  shaderCallback: (bounds) => LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const [Colors.black, Colors.black, Colors.transparent],
+                    // Over the half row that peeks out.
+                    stops: [0.0, math.max(0.0, 1.0 - rowHeight / 2 / bounds.height), 1.0],
+                  ).createShader(bounds),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.only(top: _listPadding, bottom: emoteRow.isEmpty ? _listPadding : 0.0),
+                    children: [
+                      for (final (index, item) in items.indexed)
+                        if (index == 0)
+                          SizeReporter(onSize: (size) => setState(() => _rowHeight = size.height), child: _tile(item))
+                        else
+                          _tile(item),
+                    ],
+                  ),
+                ),
               ),
             ),
           if (emoteRow.isNotEmpty)

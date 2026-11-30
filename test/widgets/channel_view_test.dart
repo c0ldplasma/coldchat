@@ -505,6 +505,14 @@ void main() {
     final second = tester.getRect(find.ancestor(of: find.text('Ronni'), matching: find.byType(Tile)));
     expect(rows.bottom, moreOrLessEquals(second.top + second.height / 2));
 
+    // That half row fades out above the emotes, until the list is scrolled to its end.
+    BlendMode fade() =>
+        tester.widget<ShaderMask>(find.ancestor(of: row('Ronni'), matching: find.byType(ShaderMask))).blendMode;
+    expect(fade(), BlendMode.dstIn);
+    await tester.drag(row('Rocky'), const Offset(0.0, -200.0));
+    await tester.pumpAndSettle();
+    expect(fade(), BlendMode.dst);
+
     await tester.tap(emoteInRow());
     await tester.pump();
     expect(tester.widget<TextField>(composer()).controller!.text, 'hi roPog ');
