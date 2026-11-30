@@ -834,7 +834,7 @@ class _DockCard extends StatelessWidget {
 /// The autocompletion above the composer: chatters, custom commands and emotes matching the word being typed. In
 /// the compact layout (Settings → Chat → Autocomplete, [compact]) the chatters and commands are a row of name
 /// pills and the emotes an [emoteRow] of images, each scrolling sideways.
-class _Suggestions extends StatefulWidget {
+class _Suggestions extends StatelessWidget {
   final List<AutocompletionItem> items;
   final List<Emote> emoteRow;
   final bool compact;
@@ -842,36 +842,16 @@ class _Suggestions extends StatefulWidget {
 
   const _Suggestions({required this.items, required this.emoteRow, required this.compact, required this.onEmoteTap});
 
-  @override
-  State<_Suggestions> createState() => _SuggestionsState();
-}
-
-class _SuggestionsState extends State<_Suggestions> {
   static const _emoteSize = 32.0;
-  static const _listPadding = 6.0;
 
   /// For the rows scrolling sideways: they take a sideways drag even when everything fits (and just overscroll), so
   /// the drag doesn't fall through to the home page's tabs and switch the channel.
   static const _sidewaysPhysics = AlwaysScrollableScrollPhysics();
 
-  /// A row's height, measured from the first one: it grows with the system's text size. The list is cut off in the
-  /// middle of a row, so a row that doesn't fit always shows half and says that the list scrolls.
-  double? _rowHeight;
-
-  Widget _tile(AutocompletionItem item) => Tile(
-    onTap: item.onTap,
-    onLongPress: item.onLongPress,
-    prefix: item.prefix,
-    title: item.title,
-    subtitle: item.subtitle,
-  );
-
   @override
   Widget build(BuildContext context) {
-    final items = widget.items;
-    final emoteRow = widget.emoteRow;
     if (items.isEmpty && emoteRow.isEmpty) return const SizedBox.shrink();
-    if (widget.compact) {
+    if (compact) {
       return _DockCard(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -880,27 +860,28 @@ class _SuggestionsState extends State<_Suggestions> {
             // Full width, so a few pills start at the left like the emotes instead of being centered.
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (items.isNotEmpty) _pillRow(context, items),
-              if (emoteRow.isNotEmpty) _emoteRow(emoteRow),
+              if (items.isNotEmpty) _pillRow(context),
+              if (emoteRow.isNotEmpty) _emoteRow(),
             ],
           ),
         ),
       );
     }
-    // Until the first row is measured: a row with a title and a subtitle at the normal text size.
-    final rowHeight = _rowHeight ?? 60.0;
     return _DockCard(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: _listPadding + rowHeight * 4.5),
+        constraints: const BoxConstraints(maxHeight: 52.0 * 4.5),
         child: ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: _listPadding),
+          padding: const EdgeInsets.symmetric(vertical: 6.0),
           children: [
-            for (final (index, item) in items.indexed)
-              if (index == 0)
-                SizeReporter(onSize: (size) => setState(() => _rowHeight = size.height), child: _tile(item))
-              else
-                _tile(item),
+            for (final item in items)
+              Tile(
+                onTap: item.onTap,
+                onLongPress: item.onLongPress,
+                prefix: item.prefix,
+                title: item.title,
+                subtitle: item.subtitle,
+              ),
           ],
         ),
       ),
@@ -908,7 +889,7 @@ class _SuggestionsState extends State<_Suggestions> {
   }
 
   /// Chatters and commands as pills with just their name; a long press shows the subtitle (a command's text).
-  Widget _pillRow(BuildContext context, List<AutocompletionItem> items) {
+  Widget _pillRow(BuildContext context) {
     final theme = Theme.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -952,21 +933,21 @@ class _SuggestionsState extends State<_Suggestions> {
     );
   }
 
-  Widget _emoteRow(List<Emote> emotes) => SizedBox(
+  Widget _emoteRow() => SizedBox(
     height: _emoteSize + 16.0,
     child: ListView.builder(
       scrollDirection: Axis.horizontal,
       physics: _sidewaysPhysics,
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
-      itemCount: emotes.length,
+      itemCount: emoteRow.length,
       itemBuilder: (context, index) {
-        final emote = emotes[index];
+        final emote = emoteRow[index];
         // The name shows on a long press, since the row has no room for it.
         return Tooltip(
           message: emote.name,
           triggerMode: TooltipTriggerMode.longPress,
           child: Pressable(
-            onTap: () => widget.onEmoteTap(emote),
+            onTap: () => onEmoteTap(emote),
             semanticLabel: emote.name,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),

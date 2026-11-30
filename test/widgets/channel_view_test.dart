@@ -556,17 +556,14 @@ void main() {
     Future<void> type(String text) async {
       await tester.enterText(composer(), text);
       await tester.pump();
-      // The list measures its first row and is sized from it in the next frame.
-      await tester.pump();
     }
 
-    // The list: one row per match, ending in the middle of the fifth, so it's clear the list scrolls.
+    // The list: one row per chatter and emote, with no pills.
     chatSettings.autocompletionStyle = AutocompletionStyle.list;
     await type('hi ro');
-    final list = tester.getRect(find.ancestor(of: row('Rocky'), matching: find.byType(ListView)));
-    // Rocky, Ronni, then the emotes alphabetically: roHype, roLUL, roPog.
-    final fifth = tester.getRect(find.ancestor(of: row('roPog'), matching: find.byType(Tile)));
-    expect(list.bottom, moreOrLessEquals(fifth.top + fifth.height / 2));
+    expect(row('Rocky'), findsOneWidget);
+    expect(row('roHype'), findsOneWidget);
+    expect(pill('Rocky'), findsNothing);
 
     chatSettings.autocompletionStyle = AutocompletionStyle.compact;
     await type('hi r');
