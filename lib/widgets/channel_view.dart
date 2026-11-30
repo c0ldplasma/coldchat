@@ -874,6 +874,8 @@ class _SuggestionsState extends State<_Suggestions> {
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            // Full width, so a few pills start at the left like the emotes instead of being centered.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (items.isNotEmpty) _pillRow(context, items),
               if (emoteRow.isNotEmpty) _emoteRow(emoteRow),

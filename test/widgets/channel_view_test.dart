@@ -515,6 +515,10 @@ void main() {
     // Side by side, with the emotes below them.
     expect(tester.getCenter(pill('Rocky')).dy, tester.getCenter(pill('Ronni')).dy);
     expect(tester.getTopLeft(emoteInRow('roPog')).dy, greaterThan(tester.getBottomLeft(pill('Ronni')).dy));
+    // Both rows start at the card's left edge.
+    final firstPill = tester.getTopLeft(find.ancestor(of: pill('Rocky'), matching: find.byType(Tooltip))).dx;
+    final firstEmote = tester.getTopLeft(emoteInRow('roHype')).dx;
+    expect((firstPill - firstEmote).abs(), lessThan(8.0));
 
     await tester.tap(pill('Ronni'));
     await tester.pump();
