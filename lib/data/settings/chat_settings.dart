@@ -1,5 +1,7 @@
 import 'package:hive_ce/hive_ce.dart';
 
+import 'emote_suggestions.dart';
+
 part 'chat_settings.g.dart';
 
 @HiveType(typeId: 15)
@@ -14,4 +16,13 @@ class ChatSettings extends HiveObject {
   /// websites that neither Twitch nor anyone else moderates, so each one is only shown when the user asks.
   @HiveField(2, defaultValue: false)
   bool showLinkImages = false;
+
+  /// [EmoteSuggestions.name] of how emotes are suggested while typing. Saved as a name rather than an enum, so it
+  /// needs no adapter of its own.
+  @HiveField(3, defaultValue: 'list')
+  String emoteSuggestionsName = EmoteSuggestions.list.name;
+
+  EmoteSuggestions get emoteSuggestions => EmoteSuggestions.fromName(emoteSuggestionsName);
+
+  set emoteSuggestions(EmoteSuggestions value) => emoteSuggestionsName = value.name;
 }

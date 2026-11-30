@@ -15,6 +15,7 @@ import '../components/modal.dart';
 import '../components/pressable.dart';
 import '../components/size_reporter.dart';
 import '../components/tile.dart';
+import '../data/emote.dart';
 import '../data/emote_cache.dart';
 import '../data/filesharing/upload_queue_cubit.dart';
 import '../data/filesharing/upload_task.dart';
@@ -391,29 +392,35 @@ class ChannelViewState extends State<ChannelView> {
     super.dispose();
   }
 
-  List<AutocompletionItem> getAutocompletionItems() {
-    if (textEditingController.text.split(' ').last.length < 2) return [];
+  /// The suggestions for the word being typed: [rows] of chatters, custom commands and (in the list layout) emotes,
+  /// and in the compact layout the matching emotes as an [emoteRow] of images.
+  ({List<AutocompletionItem> rows, List<Emote> emoteRow}) getAutocompletionItems() {
+    const none = (rows: <AutocompletionItem>[], emoteRow: <Emote>[]);
+    if (textEditingController.text.split(' ').last.length < 2) return none;
     final typed = textEditingController.text.split(' ').last;
     final currentSearch = typed.toLowerCase();
 
     final chatSettings = context.read<SettingsRepository>().chatSettings;
 
+    final emoteSuggestions = chatSettings.emoteSuggestions;
     final hiddenSections = context.read<SettingsRepository>().hiddenEmoteSections.keys.toSet();
-    final sortedEmotes = _autocompletion.emotes(
-      channelEmotes: _visibleChannelEmotes.of(widget.channel.channelEmotes.state, hiddenSections),
-      globalEmotes: _visibleGlobalEmotes.of(widget.channel.client.globals.emotes.state, hiddenSections),
-      userEmotes: _visibleUserEmotes.of(widget.channel.client.globals.twitchUserEmotes.state, hiddenSections),
-      // As typed: emote names are case-sensitive, so `Kappa` ranks above `kappa` for "Kappa".
-      search: typed,
-      needsColon: chatSettings.emoteAutocompletionWithColon,
-    );
+    final sortedEmotes = !emoteSuggestions.suggestsEmotes
+        ? const <Emote>[]
+        : _autocompletion.emotes(
+            channelEmotes: _visibleChannelEmotes.of(widget.channel.channelEmotes.state, hiddenSections),
+            globalEmotes: _visibleGlobalEmotes.of(widget.channel.client.globals.emotes.state, hiddenSections),
+            userEmotes: _visibleUserEmotes.of(widget.channel.client.globals.twitchUserEmotes.state, hiddenSections),
+            // As typed: emote names are case-sensitive, so `Kappa` ranks above `kappa` for "Kappa".
+            search: typed,
+            needsColon: chatSettings.emoteAutocompletionWithColon,
+          );
     final matchingChatters = _autocompletion.chatters(
       messages: widget.channel.channelMessages.state,
       search: currentSearch,
       needsAt: chatSettings.userAutocompletionWithAt,
     );
 
-    return [
+    final rows = [
       for (final user in matchingChatters)
         AutocompletionItem(
           prefix: const Icon(Icons.person_outline_rounded),
@@ -430,23 +437,25 @@ class ChannelViewState extends State<ChannelView> {
           subtitle: customCommand.command,
           onTap: () => _complete(customCommand.trigger),
         ),
-      for (final emote in sortedEmotes)
-        AutocompletionItem(
-          prefix: EmoteGlyph(
-            emote: emote,
-            size: 24.0,
-            image: () => CachedNetworkImage(
-              imageUrl: emote.mipmap.last,
-              cacheManager: EmoteCacheManager.instance,
-              width: 24.0,
-              height: 24.0,
+      if (!emoteSuggestions.showsEmoteRow)
+        for (final emote in sortedEmotes)
+          AutocompletionItem(
+            prefix: EmoteGlyph(
+              emote: emote,
+              size: 24.0,
+              image: () => CachedNetworkImage(
+                imageUrl: emote.mipmap.last,
+                cacheManager: EmoteCacheManager.instance,
+                width: 24.0,
+                height: 24.0,
+              ),
             ),
+            title: emote.name,
+            subtitle: emote.source.name,
+            onTap: () => _complete(emote.code ?? emote.name),
           ),
-          title: emote.name,
-          subtitle: emote.source.name,
-          onTap: () => _complete(emote.code ?? emote.name),
-        ),
     ];
+    return (rows: rows, emoteRow: emoteSuggestions.showsEmoteRow ? sortedEmotes : const <Emote>[]);
   }
 
   @override
@@ -523,7 +532,14 @@ class ChannelViewState extends State<ChannelView> {
             // only the rebuilds typing causes: sending clears the field without one.
             ListenableBuilder(
               listenable: textEditingController,
-              builder: (context, _) => _Suggestions(items: getAutocompletionItems()),
+              builder: (context, _) {
+                final suggestions = getAutocompletionItems();
+                return _Suggestions(
+                  items: suggestions.rows,
+                  emoteRow: suggestions.emoteRow,
+                  onEmoteTap: (emote) => _complete(emote.code ?? emote.name),
+                );
+              },
             ),
             Padding(
               // Above the channel switcher, or above the keyboard or the emote panel covering it: the Scaffold
@@ -807,32 +823,81 @@ class _DockCard extends StatelessWidget {
   );
 }
 
-/// The autocompletion above the composer: chatters, custom commands and emotes matching the word being typed.
+/// The autocompletion above the composer: chatters, custom commands and emotes matching the word being typed. In
+/// the compact layout (Settings → Emotes → Emote suggestions) the emotes are an [emoteRow] of images below the rows,
+/// which then get only a row and a half, so the emotes stay close to the composer.
 class _Suggestions extends StatelessWidget {
   final List<AutocompletionItem> items;
+  final List<Emote> emoteRow;
+  final void Function(Emote emote) onEmoteTap;
 
-  const _Suggestions({required this.items});
+  const _Suggestions({required this.items, required this.emoteRow, required this.onEmoteTap});
+
+  static const _rowHeight = 52.0;
+  static const _emoteSize = 32.0;
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty && emoteRow.isEmpty) return const SizedBox.shrink();
     return _DockCard(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 52.0 * 4.5),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: 6.0),
-          children: [
-            for (final item in items)
-              Tile(
-                onTap: item.onTap,
-                onLongPress: item.onLongPress,
-                prefix: item.prefix,
-                title: item.title,
-                subtitle: item.subtitle,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (items.isNotEmpty)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: _rowHeight * (emoteRow.isEmpty ? 4.5 : 1.5)),
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.only(top: 6.0, bottom: emoteRow.isEmpty ? 6.0 : 0.0),
+                children: [
+                  for (final item in items)
+                    Tile(
+                      onTap: item.onTap,
+                      onLongPress: item.onLongPress,
+                      prefix: item.prefix,
+                      title: item.title,
+                      subtitle: item.subtitle,
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+          if (emoteRow.isNotEmpty)
+            SizedBox(
+              height: _emoteSize + 24.0,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                itemCount: emoteRow.length,
+                itemBuilder: (context, index) {
+                  final emote = emoteRow[index];
+                  // The name shows on a long press, since the row has no room for it.
+                  return Tooltip(
+                    message: emote.name,
+                    triggerMode: TooltipTriggerMode.longPress,
+                    child: Pressable(
+                      onTap: () => onEmoteTap(emote),
+                      semanticLabel: emote.name,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Center(
+                          child: EmoteGlyph(
+                            emote: emote,
+                            size: _emoteSize,
+                            // Only the height is fixed: wide emotes keep their width.
+                            image: () => CachedNetworkImage(
+                              imageUrl: emote.mipmap.last,
+                              cacheManager: EmoteCacheManager.instance,
+                              height: _emoteSize,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
       ),
     );
   }

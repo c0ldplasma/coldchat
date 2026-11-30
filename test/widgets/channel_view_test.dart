@@ -17,6 +17,7 @@ import 'package:coldchat/data/repositories/channel_repository.dart';
 import 'package:coldchat/data/repositories/custom_command_repository.dart';
 import 'package:coldchat/data/repositories/settings_repository.dart';
 import 'package:coldchat/data/settings/chat_settings.dart';
+import 'package:coldchat/data/settings/emote_suggestions.dart';
 import 'package:coldchat/data/settings/message_appearance.dart';
 import 'package:coldchat/data/twitch/token_data.dart';
 import 'package:coldchat/data/twitch_account.dart';
@@ -461,6 +462,41 @@ void main() {
     // The transmitter is shared by every test here: leave it logged in but connecting again, as the next test expects.
     channel.transmitterJoin.parted();
     await tester.runAsync(loggedInConnecting);
+    await finish(tester);
+  });
+
+  testWidgets('compact emote suggestions are a row of images, and off leaves only the chatters', (tester) async {
+    final mediaQuery = statusBarOnly();
+    addTearDown(mediaQuery.dispose);
+    final channel = await showChannel(tester, mediaQuery);
+    (channel.client as FakeClient).globals.emotes.change([
+      Emote(id: 'ro', name: 'roPog', mipmap: ['https://example.com/ro'], source: _TestSource()),
+    ]);
+    // Changed on the stored object without saving it: a Hive write in a test's fake time never finishes.
+    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
+    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.list);
+    Finder row(String title) => find.descendant(of: find.byType(Tile), matching: find.text(title));
+    Finder emoteInRow() => find.byWidgetPredicate((w) => w is Tooltip && w.message == 'roPog');
+
+    // "ro" matches the emote and Ronni, who wrote in the chat.
+    chatSettings.emoteSuggestions = EmoteSuggestions.compact;
+    await tester.enterText(composer(), 'hi ro');
+    await tester.pump();
+    expect(row('Ronni'), findsOneWidget);
+    expect(row('roPog'), findsNothing);
+    expect(emoteInRow(), findsOneWidget);
+
+    await tester.tap(emoteInRow());
+    await tester.pump();
+    expect(tester.widget<TextField>(composer()).controller!.text, 'hi roPog ');
+
+    chatSettings.emoteSuggestions = EmoteSuggestions.off;
+    await tester.enterText(composer(), 'hi ro');
+    await tester.pump();
+    expect(row('Ronni'), findsOneWidget);
+    expect(row('roPog'), findsNothing);
+    expect(emoteInRow(), findsNothing);
+
     await finish(tester);
   });
 

@@ -19,6 +19,7 @@ import '../widgets/chat/emote_picker.dart';
 import '../widgets/emote_button_icon_view.dart';
 import 'components/modal_header.dart';
 import 'emote_section.dart';
+import 'emote_suggestions.dart';
 
 /// Settings → Emotes: the emote panel's sections, the emote menu button, emote suggestions and the emote cache.
 class EmoteSettingsModal extends StatelessWidget {
@@ -89,20 +90,29 @@ class EmoteSettingsModal extends StatelessWidget {
             onTap: () => emoteButtonIcon.setGrayscale(!emoteButtonIcon.grayscale),
           ),
           Tile(
-            title: l10n.autocompleteEmotesWithColon,
-            prefix: const Icon(Icons.emoji_emotions_outlined),
-            suffix: Toggle(
-              value: chatSettings.emoteAutocompletionWithColon,
-              onChanged: (newValue) {
+            title: l10n.emoteSuggestions,
+            subtitle: emoteSuggestionsLabel(l10n, chatSettings.emoteSuggestions),
+            prefix: const Icon(Icons.auto_awesome_outlined),
+            suffix: const Icon(Icons.chevron_right),
+            onTap: () => Modal.show(context: context, child: const EmoteSuggestionsModal()),
+          ),
+          // Only matters while emotes are suggested.
+          if (chatSettings.emoteSuggestions.suggestsEmotes)
+            Tile(
+              title: l10n.autocompleteEmotesWithColon,
+              prefix: const Icon(Icons.emoji_emotions_outlined),
+              suffix: Toggle(
+                value: chatSettings.emoteAutocompletionWithColon,
+                onChanged: (newValue) {
+                  chatSettings.emoteAutocompletionWithColon = !chatSettings.emoteAutocompletionWithColon;
+                  unawaited(settings.saveChatSettings(chatSettings));
+                },
+              ),
+              onTap: () {
                 chatSettings.emoteAutocompletionWithColon = !chatSettings.emoteAutocompletionWithColon;
                 unawaited(settings.saveChatSettings(chatSettings));
               },
             ),
-            onTap: () {
-              chatSettings.emoteAutocompletionWithColon = !chatSettings.emoteAutocompletionWithColon;
-              unawaited(settings.saveChatSettings(chatSettings));
-            },
-          ),
           const _EmoteCacheTile(),
         ],
       );
