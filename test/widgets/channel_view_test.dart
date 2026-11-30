@@ -486,6 +486,25 @@ void main() {
     expect(row('roPog'), findsNothing);
     expect(emoteInRow(), findsOneWidget);
 
+    // A second chatter: the rows above the emotes end in the middle of it, so it's clear the list scrolls.
+    channel.channelMessages.add(
+      ChannelMessageChat(
+        message: irc.Message.fromEvent(
+          '@display-name=Rocky;id=rocky-1;user-id=42 :rocky!rocky@rocky.tmi.twitch.tv PRIVMSG #ronni :hey',
+        ),
+        dateTime: DateTime(2026, 11, 20, 1),
+        channel: channel,
+      ),
+    );
+    await tester.enterText(composer(), 'hi r');
+    await tester.enterText(composer(), 'hi ro');
+    await tester.pump();
+    await tester.pump();
+    final rows = tester.getRect(find.ancestor(of: row('Ronni'), matching: find.byType(ListView)));
+    // Rocky wrote last, so Ronni is the second row.
+    final second = tester.getRect(find.ancestor(of: find.text('Ronni'), matching: find.byType(Tile)));
+    expect(rows.bottom, moreOrLessEquals(second.top + second.height / 2));
+
     await tester.tap(emoteInRow());
     await tester.pump();
     expect(tester.widget<TextField>(composer()).controller!.text, 'hi roPog ');

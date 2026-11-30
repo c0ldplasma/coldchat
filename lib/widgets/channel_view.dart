@@ -826,38 +826,56 @@ class _DockCard extends StatelessWidget {
 /// The autocompletion above the composer: chatters, custom commands and emotes matching the word being typed. In
 /// the compact layout (Settings → Emotes → Emote suggestions) the emotes are an [emoteRow] of images below the rows,
 /// which then get only a row and a half, so the emotes stay close to the composer.
-class _Suggestions extends StatelessWidget {
+class _Suggestions extends StatefulWidget {
   final List<AutocompletionItem> items;
   final List<Emote> emoteRow;
   final void Function(Emote emote) onEmoteTap;
 
   const _Suggestions({required this.items, required this.emoteRow, required this.onEmoteTap});
 
-  static const _rowHeight = 52.0;
+  @override
+  State<_Suggestions> createState() => _SuggestionsState();
+}
+
+class _SuggestionsState extends State<_Suggestions> {
   static const _emoteSize = 32.0;
+  static const _listPadding = 6.0;
+
+  /// A row's height, measured from the first one: it grows with the system's text size. The list is cut off in the
+  /// middle of a row, so a row that doesn't fit always shows half and says that the list scrolls.
+  double? _rowHeight;
+
+  Widget _tile(AutocompletionItem item) => Tile(
+    onTap: item.onTap,
+    onLongPress: item.onLongPress,
+    prefix: item.prefix,
+    title: item.title,
+    subtitle: item.subtitle,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final items = widget.items;
+    final emoteRow = widget.emoteRow;
     if (items.isEmpty && emoteRow.isEmpty) return const SizedBox.shrink();
+    // Until the first row is measured: a row with a title and a subtitle at the normal text size.
+    final rowHeight = _rowHeight ?? 60.0;
     return _DockCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (items.isNotEmpty)
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: _rowHeight * (emoteRow.isEmpty ? 4.5 : 1.5)),
+              constraints: BoxConstraints(maxHeight: _listPadding + rowHeight * (emoteRow.isEmpty ? 4.5 : 1.5)),
               child: ListView(
                 shrinkWrap: true,
-                padding: EdgeInsets.only(top: 6.0, bottom: emoteRow.isEmpty ? 6.0 : 0.0),
+                padding: EdgeInsets.only(top: _listPadding, bottom: emoteRow.isEmpty ? _listPadding : 0.0),
                 children: [
-                  for (final item in items)
-                    Tile(
-                      onTap: item.onTap,
-                      onLongPress: item.onLongPress,
-                      prefix: item.prefix,
-                      title: item.title,
-                      subtitle: item.subtitle,
-                    ),
+                  for (final (index, item) in items.indexed)
+                    if (index == 0)
+                      SizeReporter(onSize: (size) => setState(() => _rowHeight = size.height), child: _tile(item))
+                    else
+                      _tile(item),
                 ],
               ),
             ),
@@ -875,7 +893,7 @@ class _Suggestions extends StatelessWidget {
                     message: emote.name,
                     triggerMode: TooltipTriggerMode.longPress,
                     child: Pressable(
-                      onTap: () => onEmoteTap(emote),
+                      onTap: () => widget.onEmoteTap(emote),
                       semanticLabel: emote.name,
                       child: Padding(
                         padding: const EdgeInsets.all(8.0),
