@@ -1,6 +1,6 @@
 import 'package:hive_ce/hive_ce.dart';
 
-import 'emote_suggestions.dart';
+import 'autocompletion_style.dart';
 
 part 'chat_settings.g.dart';
 
@@ -17,12 +17,12 @@ class ChatSettings extends HiveObject {
   @HiveField(2, defaultValue: false)
   bool showLinkImages = false;
 
-  /// [EmoteSuggestions.name] of how emotes are suggested while typing. Saved as a name rather than an enum, so it
-  /// needs no adapter of its own.
+  /// [AutocompletionStyle.name] of how chatters, commands and emotes are suggested while typing. Saved as a name
+  /// rather than an enum, so it needs no adapter of its own.
   @HiveField(3, defaultValue: 'compact')
-  String emoteSuggestionsName = EmoteSuggestions.compact.name;
+  String autocompletionStyleName = AutocompletionStyle.compact.name;
 
-  EmoteSuggestions get emoteSuggestions => EmoteSuggestions.fromName(emoteSuggestionsName);
+  AutocompletionStyle get autocompletionStyle => AutocompletionStyle.fromName(autocompletionStyleName);
 
-  set emoteSuggestions(EmoteSuggestions value) => emoteSuggestionsName = value.name;
+  set autocompletionStyle(AutocompletionStyle value) => autocompletionStyleName = value.name;
 }

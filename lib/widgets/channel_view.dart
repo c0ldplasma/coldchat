@@ -407,19 +407,18 @@ class ChannelViewState extends State<ChannelView> {
     final currentSearch = typed.toLowerCase();
 
     final chatSettings = context.read<SettingsRepository>().chatSettings;
+    final style = chatSettings.autocompletionStyle;
+    if (!style.isOn) return none;
 
-    final emoteSuggestions = chatSettings.emoteSuggestions;
     final hiddenSections = context.read<SettingsRepository>().hiddenEmoteSections.keys.toSet();
-    final sortedEmotes = !emoteSuggestions.suggestsEmotes
-        ? const <Emote>[]
-        : _autocompletion.emotes(
-            channelEmotes: _visibleChannelEmotes.of(widget.channel.channelEmotes.state, hiddenSections),
-            globalEmotes: _visibleGlobalEmotes.of(widget.channel.client.globals.emotes.state, hiddenSections),
-            userEmotes: _visibleUserEmotes.of(widget.channel.client.globals.twitchUserEmotes.state, hiddenSections),
-            // As typed: emote names are case-sensitive, so `Kappa` ranks above `kappa` for "Kappa".
-            search: typed,
-            needsColon: chatSettings.emoteAutocompletionWithColon,
-          );
+    final sortedEmotes = _autocompletion.emotes(
+      channelEmotes: _visibleChannelEmotes.of(widget.channel.channelEmotes.state, hiddenSections),
+      globalEmotes: _visibleGlobalEmotes.of(widget.channel.client.globals.emotes.state, hiddenSections),
+      userEmotes: _visibleUserEmotes.of(widget.channel.client.globals.twitchUserEmotes.state, hiddenSections),
+      // As typed: emote names are case-sensitive, so `Kappa` ranks above `kappa` for "Kappa".
+      search: typed,
+      needsColon: chatSettings.emoteAutocompletionWithColon,
+    );
     final matchingChatters = _autocompletion.chatters(
       messages: widget.channel.channelMessages.state,
       search: currentSearch,
@@ -444,7 +443,7 @@ class ChannelViewState extends State<ChannelView> {
           subtitle: customCommand.command,
           onTap: () => _complete(customCommand.trigger),
         ),
-      if (!emoteSuggestions.compactLayout)
+      if (!style.compactLayout)
         for (final emote in sortedEmotes)
           AutocompletionItem(
             prefix: EmoteGlyph(
@@ -462,7 +461,7 @@ class ChannelViewState extends State<ChannelView> {
             onTap: () => _complete(emote.code ?? emote.name),
           ),
     ];
-    final compact = emoteSuggestions.compactLayout;
+    final compact = style.compactLayout;
     return (rows: rows, emoteRow: compact ? sortedEmotes : const <Emote>[], compact: compact);
   }
 
@@ -833,7 +832,7 @@ class _DockCard extends StatelessWidget {
 }
 
 /// The autocompletion above the composer: chatters, custom commands and emotes matching the word being typed. In
-/// the compact layout (Settings → Emotes → Emote suggestions, [compact]) the chatters and commands are a row of name
+/// the compact layout (Settings → Chat → Autocomplete, [compact]) the chatters and commands are a row of name
 /// pills and the emotes an [emoteRow] of images, each scrolling sideways.
 class _Suggestions extends StatefulWidget {
   final List<AutocompletionItem> items;

@@ -16,8 +16,8 @@ import 'package:coldchat/data/repositories/account_repository.dart';
 import 'package:coldchat/data/repositories/channel_repository.dart';
 import 'package:coldchat/data/repositories/custom_command_repository.dart';
 import 'package:coldchat/data/repositories/settings_repository.dart';
+import 'package:coldchat/data/settings/autocompletion_style.dart';
 import 'package:coldchat/data/settings/chat_settings.dart';
-import 'package:coldchat/data/settings/emote_suggestions.dart';
 import 'package:coldchat/data/settings/message_appearance.dart';
 import 'package:coldchat/data/twitch/token_data.dart';
 import 'package:coldchat/data/twitch_account.dart';
@@ -457,8 +457,8 @@ void main() {
     ]);
     // The list layout, whose rows show the emote's name. Changed without saving, see the compact test below.
     final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
-    chatSettings.emoteSuggestions = EmoteSuggestions.list;
-    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.compact);
+    chatSettings.autocompletionStyle = AutocompletionStyle.list;
+    addTearDown(() => chatSettings.autocompletionStyle = AutocompletionStyle.compact);
     await tester.runAsync(loggedInConnecting);
     channel.transmitterJoin.joined();
     await tester.pump();
@@ -495,8 +495,8 @@ void main() {
       Emote(id: 'roPog', name: 'roPog', mipmap: ['https://example.com/roPog'], source: _TestSource()),
     ]);
     final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
-    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.compact);
-    chatSettings.emoteSuggestions = EmoteSuggestions.compact;
+    addTearDown(() => chatSettings.autocompletionStyle = AutocompletionStyle.compact);
+    chatSettings.autocompletionStyle = AutocompletionStyle.compact;
     await tester.enterText(composer(), 'hi ro');
     await tester.pump();
 
@@ -527,7 +527,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('compact suggestions are a row of name pills and a row of emotes, off leaves only the chatters', (
+  testWidgets('compact suggestions are a row of name pills and a row of emotes, off suggests nothing', (
     tester,
   ) async {
     final mediaQuery = statusBarOnly();
@@ -549,7 +549,7 @@ void main() {
     );
     // Changed on the stored object without saving it: a Hive write in a test's fake time never finishes.
     final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
-    addTearDown(() => chatSettings.emoteSuggestions = EmoteSuggestions.compact);
+    addTearDown(() => chatSettings.autocompletionStyle = AutocompletionStyle.compact);
     Finder row(String title) => find.descendant(of: find.byType(Tile), matching: find.text(title));
     Finder pill(String label) => find.descendant(of: find.byType(Pressable), matching: find.text(label));
     Finder emoteInRow(String name) => find.byWidgetPredicate((w) => w is Tooltip && w.message == name);
@@ -561,14 +561,14 @@ void main() {
     }
 
     // The list: one row per match, ending in the middle of the fifth, so it's clear the list scrolls.
-    chatSettings.emoteSuggestions = EmoteSuggestions.list;
+    chatSettings.autocompletionStyle = AutocompletionStyle.list;
     await type('hi ro');
     final list = tester.getRect(find.ancestor(of: row('Rocky'), matching: find.byType(ListView)));
     // Rocky, Ronni, then the emotes alphabetically: roHype, roLUL, roPog.
     final fifth = tester.getRect(find.ancestor(of: row('roPog'), matching: find.byType(Tile)));
     expect(list.bottom, moreOrLessEquals(fifth.top + fifth.height / 2));
 
-    chatSettings.emoteSuggestions = EmoteSuggestions.compact;
+    chatSettings.autocompletionStyle = AutocompletionStyle.compact;
     await type('hi r');
     await type('hi ro');
     expect(find.byType(Tile), findsNothing);
@@ -592,10 +592,10 @@ void main() {
     await tester.pump();
     expect(tester.widget<TextField>(composer()).controller!.text, 'hi roPog ');
 
-    chatSettings.emoteSuggestions = EmoteSuggestions.off;
+    chatSettings.autocompletionStyle = AutocompletionStyle.off;
     await type('hi ro');
-    expect(row('Ronni'), findsOneWidget);
-    expect(row('roPog'), findsNothing);
+    expect(find.byType(Tile), findsNothing);
+    expect(pill('Ronni'), findsNothing);
     expect(emoteInRow('roPog'), findsNothing);
 
     await finish(tester);
