@@ -15,6 +15,7 @@ import '../components/modal.dart';
 import '../components/pressable.dart';
 import '../components/size_reporter.dart';
 import '../components/tile.dart';
+import '../data/emote.dart';
 import '../data/emote_cache.dart';
 import '../data/filesharing/upload_queue_cubit.dart';
 import '../data/filesharing/upload_task.dart';
@@ -33,6 +34,7 @@ import '../tmi/whispers/whisper_channel.dart';
 import '../tools/browser_warmup.dart';
 import '../tools/composer/composer_send.dart';
 import '../tools/composer/composer_text.dart';
+import '../tools/composer/suggestion_label.dart';
 import '../tools/emotes/autocompletion_matcher.dart';
 import '../tools/emotes/visible_emotes.dart';
 import 'chat/upload_queue_bar.dart';
@@ -56,6 +58,9 @@ class AutocompletionItem {
   final Widget? prefix;
   final String title;
   final String? subtitle;
+
+  /// The text on the item's pill in the compact layout, which has no subtitle; [title] if null.
+  final String? pillLabel;
   final void Function()? onTap;
   final void Function()? onLongPress;
 
@@ -63,6 +68,7 @@ class AutocompletionItem {
     this.prefix,
     required this.title,
     this.subtitle,
+    this.pillLabel,
     this.onTap,
     this.onLongPress,
   });
@@ -391,12 +397,18 @@ class ChannelViewState extends State<ChannelView> {
     super.dispose();
   }
 
-  List<AutocompletionItem> getAutocompletionItems() {
-    if (textEditingController.text.split(' ').last.length < 2) return [];
+  /// The suggestions for the word being typed: [rows] of chatters, custom commands and (in the list layout) emotes,
+  /// and in the compact layout the matching emotes as an [emoteRow] of images. The compact layout shows the rows as
+  /// pills.
+  ({List<AutocompletionItem> rows, List<Emote> emoteRow, bool compact}) getAutocompletionItems() {
+    const none = (rows: <AutocompletionItem>[], emoteRow: <Emote>[], compact: false);
+    if (textEditingController.text.split(' ').last.length < 2) return none;
     final typed = textEditingController.text.split(' ').last;
     final currentSearch = typed.toLowerCase();
 
     final chatSettings = context.read<SettingsRepository>().chatSettings;
+    final style = chatSettings.autocompletionStyle;
+    if (!style.isOn) return none;
 
     final hiddenSections = context.read<SettingsRepository>().hiddenEmoteSections.keys.toSet();
     final sortedEmotes = _autocompletion.emotes(
@@ -413,12 +425,13 @@ class ChannelViewState extends State<ChannelView> {
       needsAt: chatSettings.userAutocompletionWithAt,
     );
 
-    return [
+    final rows = [
       for (final user in matchingChatters)
         AutocompletionItem(
           prefix: const Icon(Icons.person_outline_rounded),
           title: user.displayName ?? user.login!,
           subtitle: user.login,
+          pillLabel: chatterPillLabel(displayName: user.displayName, login: user.login!),
           onTap: () => _complete('${user.login}'),
         ),
       for (final customCommand in context.read<CustomCommandRepository>().commandsStartingWith(
@@ -430,23 +443,26 @@ class ChannelViewState extends State<ChannelView> {
           subtitle: customCommand.command,
           onTap: () => _complete(customCommand.trigger),
         ),
-      for (final emote in sortedEmotes)
-        AutocompletionItem(
-          prefix: EmoteGlyph(
-            emote: emote,
-            size: 24.0,
-            image: () => CachedNetworkImage(
-              imageUrl: emote.mipmap.last,
-              cacheManager: EmoteCacheManager.instance,
-              width: 24.0,
-              height: 24.0,
+      if (!style.compactLayout)
+        for (final emote in sortedEmotes)
+          AutocompletionItem(
+            prefix: EmoteGlyph(
+              emote: emote,
+              size: 24.0,
+              image: () => CachedNetworkImage(
+                imageUrl: emote.mipmap.last,
+                cacheManager: EmoteCacheManager.instance,
+                width: 24.0,
+                height: 24.0,
+              ),
             ),
+            title: emote.name,
+            subtitle: emote.source.name,
+            onTap: () => _complete(emote.code ?? emote.name),
           ),
-          title: emote.name,
-          subtitle: emote.source.name,
-          onTap: () => _complete(emote.code ?? emote.name),
-        ),
     ];
+    final compact = style.compactLayout;
+    return (rows: rows, emoteRow: compact ? sortedEmotes : const <Emote>[], compact: compact);
   }
 
   @override
@@ -523,7 +539,15 @@ class ChannelViewState extends State<ChannelView> {
             // only the rebuilds typing causes: sending clears the field without one.
             ListenableBuilder(
               listenable: textEditingController,
-              builder: (context, _) => _Suggestions(items: getAutocompletionItems()),
+              builder: (context, _) {
+                final suggestions = getAutocompletionItems();
+                return _Suggestions(
+                  items: suggestions.rows,
+                  emoteRow: suggestions.emoteRow,
+                  compact: suggestions.compact,
+                  onEmoteTap: (emote) => _complete(emote.code ?? emote.name),
+                );
+              },
             ),
             Padding(
               // Above the channel switcher, or above the keyboard or the emote panel covering it: the Scaffold
@@ -807,15 +831,42 @@ class _DockCard extends StatelessWidget {
   );
 }
 
-/// The autocompletion above the composer: chatters, custom commands and emotes matching the word being typed.
+/// The autocompletion above the composer: chatters, custom commands and emotes matching the word being typed. In
+/// the compact layout (Settings → Chat → Autocomplete, [compact]) the chatters and commands are a row of name
+/// pills and the emotes an [emoteRow] of images, each scrolling sideways.
 class _Suggestions extends StatelessWidget {
   final List<AutocompletionItem> items;
+  final List<Emote> emoteRow;
+  final bool compact;
+  final void Function(Emote emote) onEmoteTap;
 
-  const _Suggestions({required this.items});
+  const _Suggestions({required this.items, required this.emoteRow, required this.compact, required this.onEmoteTap});
+
+  static const _emoteSize = 32.0;
+
+  /// For the rows scrolling sideways: they take a sideways drag even when everything fits (and just overscroll), so
+  /// the drag doesn't fall through to the home page's tabs and switch the channel.
+  static const _sidewaysPhysics = AlwaysScrollableScrollPhysics();
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty && emoteRow.isEmpty) return const SizedBox.shrink();
+    if (compact) {
+      return _DockCard(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            // Full width, so a few pills start at the left like the emotes instead of being centered.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (items.isNotEmpty) _pillRow(context),
+              if (emoteRow.isNotEmpty) _emoteRow(),
+            ],
+          ),
+        ),
+      );
+    }
     return _DockCard(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 52.0 * 4.5),
@@ -836,6 +887,88 @@ class _Suggestions extends StatelessWidget {
       ),
     );
   }
+
+  /// Chatters and commands as pills with just their name; a long press shows the subtitle (a command's text).
+  Widget _pillRow(BuildContext context) {
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: _sidewaysPhysics,
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+      child: Row(
+        children: [
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4.0),
+              child: Tooltip(
+                message: item.subtitle ?? item.title,
+                triggerMode: TooltipTriggerMode.longPress,
+                child: Pressable(
+                  onTap: item.onTap,
+                  semanticLabel: item.pillLabel ?? item.title,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(color: ChatColors.of(context).raised, shape: const StadiumBorder()),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10.0, 8.0, 14.0, 8.0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (item.prefix != null) ...[
+                            IconTheme.merge(
+                              data: IconThemeData(color: theme.colorScheme.primary, size: 18.0),
+                              child: item.prefix!,
+                            ),
+                            const SizedBox(width: 6.0),
+                          ],
+                          Text(item.pillLabel ?? item.title, style: theme.textTheme.labelLarge),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emoteRow() => SizedBox(
+    height: _emoteSize + 16.0,
+    child: ListView.builder(
+      scrollDirection: Axis.horizontal,
+      physics: _sidewaysPhysics,
+      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+      itemCount: emoteRow.length,
+      itemBuilder: (context, index) {
+        final emote = emoteRow[index];
+        // The name shows on a long press, since the row has no room for it.
+        return Tooltip(
+          message: emote.name,
+          triggerMode: TooltipTriggerMode.longPress,
+          child: Pressable(
+            onTap: () => onEmoteTap(emote),
+            semanticLabel: emote.name,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
+              child: Center(
+                child: EmoteGlyph(
+                  emote: emote,
+                  size: _emoteSize,
+                  // Only the height is fixed: wide emotes keep their width.
+                  image: () => CachedNetworkImage(
+                    imageUrl: emote.mipmap.last,
+                    cacheManager: EmoteCacheManager.instance,
+                    height: _emoteSize,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// In place of the text field while there is no login to send with: starts the Twitch login, after which the chat

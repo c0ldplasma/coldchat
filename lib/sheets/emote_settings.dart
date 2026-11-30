@@ -20,7 +20,8 @@ import '../widgets/emote_button_icon_view.dart';
 import 'components/modal_header.dart';
 import 'emote_section.dart';
 
-/// Settings → Emotes: the emote panel's sections, the emote menu button, emote suggestions and the emote cache.
+/// Settings → Emotes: the emote panel's sections, the emote menu button, completing emotes with `:` and the emote
+/// cache.
 class EmoteSettingsModal extends StatelessWidget {
   const EmoteSettingsModal({super.key});
 
@@ -88,21 +89,23 @@ class EmoteSettingsModal extends StatelessWidget {
             ),
             onTap: () => emoteButtonIcon.setGrayscale(!emoteButtonIcon.grayscale),
           ),
-          Tile(
-            title: l10n.autocompleteEmotesWithColon,
-            prefix: const Icon(Icons.emoji_emotions_outlined),
-            suffix: Toggle(
-              value: chatSettings.emoteAutocompletionWithColon,
-              onChanged: (newValue) {
+          // Only matters while anything is suggested (Settings → Chat → Autocomplete).
+          if (chatSettings.autocompletionStyle.isOn)
+            Tile(
+              title: l10n.autocompleteEmotesWithColon,
+              prefix: const Icon(Icons.emoji_emotions_outlined),
+              suffix: Toggle(
+                value: chatSettings.emoteAutocompletionWithColon,
+                onChanged: (newValue) {
+                  chatSettings.emoteAutocompletionWithColon = !chatSettings.emoteAutocompletionWithColon;
+                  unawaited(settings.saveChatSettings(chatSettings));
+                },
+              ),
+              onTap: () {
                 chatSettings.emoteAutocompletionWithColon = !chatSettings.emoteAutocompletionWithColon;
                 unawaited(settings.saveChatSettings(chatSettings));
               },
             ),
-            onTap: () {
-              chatSettings.emoteAutocompletionWithColon = !chatSettings.emoteAutocompletionWithColon;
-              unawaited(settings.saveChatSettings(chatSettings));
-            },
-          ),
           const _EmoteCacheTile(),
         ],
       );

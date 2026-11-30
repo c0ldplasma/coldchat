@@ -16,6 +16,7 @@ import 'package:coldchat/data/repositories/account_repository.dart';
 import 'package:coldchat/data/repositories/channel_repository.dart';
 import 'package:coldchat/data/repositories/custom_command_repository.dart';
 import 'package:coldchat/data/repositories/settings_repository.dart';
+import 'package:coldchat/data/settings/autocompletion_style.dart';
 import 'package:coldchat/data/settings/chat_settings.dart';
 import 'package:coldchat/data/settings/message_appearance.dart';
 import 'package:coldchat/data/twitch/token_data.dart';
@@ -120,7 +121,13 @@ void main() {
 
   /// Shows a [ChannelView] with 20 messages under a [MediaQuery] taken from [mediaQuery], which the test changes to
   /// open the keyboard or move the status bar.
-  Future<Channel> showChannel(WidgetTester tester, ValueNotifier<MediaQueryData> mediaQuery) async {
+  ///
+  /// With [pages] the view is the first page of a [PageView], like the home page's channel tabs.
+  Future<Channel> showChannel(
+    WidgetTester tester,
+    ValueNotifier<MediaQueryData> mediaQuery, {
+    PageController? pages,
+  }) async {
     final client = FakeClient(transmitter: transmitter);
     final channel = Channel(client: client, name: '#ronni');
     addTearDown(channel.close);
@@ -170,7 +177,15 @@ void main() {
             // The emote panel is the home page's, in the keyboard's place.
             child: EmotePanelHost(
               channel: () => channel,
-              child: Material(child: channelView),
+              child: pages == null
+                  ? Material(child: channelView)
+                  : PageView(
+                      controller: pages,
+                      children: [
+                        Material(child: channelView),
+                        const SizedBox.shrink(),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -440,6 +455,10 @@ void main() {
     (channel.client as FakeClient).globals.emotes.change([
       Emote(id: 'pog', name: 'PogChamp', mipmap: ['https://example.com/pog'], source: _TestSource()),
     ]);
+    // The list layout, whose rows show the emote's name. Changed without saving, see the compact test below.
+    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
+    chatSettings.autocompletionStyle = AutocompletionStyle.list;
+    addTearDown(() => chatSettings.autocompletionStyle = AutocompletionStyle.compact);
     await tester.runAsync(loggedInConnecting);
     channel.transmitterJoin.joined();
     await tester.pump();
@@ -461,6 +480,121 @@ void main() {
     // The transmitter is shared by every test here: leave it logged in but connecting again, as the next test expects.
     channel.transmitterJoin.parted();
     await tester.runAsync(loggedInConnecting);
+    await finish(tester);
+  });
+
+  testWidgets('swiping the compact suggestions sideways stays in them, also when they fit, and keeps the tab', (
+    tester,
+  ) async {
+    final mediaQuery = statusBarOnly();
+    addTearDown(mediaQuery.dispose);
+    final pages = PageController();
+    addTearDown(pages.dispose);
+    final channel = await showChannel(tester, mediaQuery, pages: pages);
+    (channel.client as FakeClient).globals.emotes.change([
+      Emote(id: 'roPog', name: 'roPog', mipmap: ['https://example.com/roPog'], source: _TestSource()),
+    ]);
+    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
+    addTearDown(() => chatSettings.autocompletionStyle = AutocompletionStyle.compact);
+    chatSettings.autocompletionStyle = AutocompletionStyle.compact;
+    await tester.enterText(composer(), 'hi ro');
+    await tester.pump();
+
+    // One pill and one emote: neither row has anything to scroll.
+    final emote = find.byWidgetPredicate((w) => w is Tooltip && w.message == 'roPog');
+    final pill = find.descendant(of: find.byType(Pressable), matching: find.text('Ronni'));
+    // Checked while the finger is still down: a short drag of the tabs would snap back once it's lifted.
+    for (final row in [emote, pill]) {
+      final gesture = await tester.startGesture(tester.getCenter(row));
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(-30.0, 0.0));
+        await tester.pump();
+      }
+      expect(pages.page, 0.0);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+    // The chat itself still swipes to the next tab.
+    final gesture = await tester.startGesture(tester.getCenter(find.byType(ChatView)));
+    for (var i = 0; i < 5; i++) {
+      await gesture.moveBy(const Offset(-30.0, 0.0));
+      await tester.pump();
+    }
+    expect(pages.page, greaterThan(0.0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    await finish(tester);
+  });
+
+  testWidgets('compact suggestions are a row of name pills and a row of emotes, off suggests nothing', (
+    tester,
+  ) async {
+    final mediaQuery = statusBarOnly();
+    addTearDown(mediaQuery.dispose);
+    final channel = await showChannel(tester, mediaQuery);
+    (channel.client as FakeClient).globals.emotes.change([
+      for (final name in ['roPog', 'roHype', 'roSad', 'roLUL', 'roWave'])
+        Emote(id: name, name: name, mipmap: ['https://example.com/$name'], source: _TestSource()),
+    ]);
+    // A second chatter next to Ronni, who wrote the chat's messages.
+    channel.channelMessages.add(
+      ChannelMessageChat(
+        message: irc.Message.fromEvent(
+          '@display-name=Rocky;id=rocky-1;user-id=42 :rocky!rocky@rocky.tmi.twitch.tv PRIVMSG #ronni :hey',
+        ),
+        dateTime: DateTime(2026, 11, 20, 1),
+        channel: channel,
+      ),
+    );
+    // Changed on the stored object without saving it: a Hive write in a test's fake time never finishes.
+    final chatSettings = SettingsRepository(Hive.box<dynamic>('Settings')).chatSettings;
+    addTearDown(() => chatSettings.autocompletionStyle = AutocompletionStyle.compact);
+    Finder row(String title) => find.descendant(of: find.byType(Tile), matching: find.text(title));
+    Finder pill(String label) => find.descendant(of: find.byType(Pressable), matching: find.text(label));
+    Finder emoteInRow(String name) => find.byWidgetPredicate((w) => w is Tooltip && w.message == name);
+    Future<void> type(String text) async {
+      await tester.enterText(composer(), text);
+      await tester.pump();
+    }
+
+    // The list: one row per chatter and emote, with no pills.
+    chatSettings.autocompletionStyle = AutocompletionStyle.list;
+    await type('hi ro');
+    expect(row('Rocky'), findsOneWidget);
+    expect(row('roHype'), findsOneWidget);
+    expect(pill('Rocky'), findsNothing);
+
+    chatSettings.autocompletionStyle = AutocompletionStyle.compact;
+    await type('hi r');
+    await type('hi ro');
+    expect(find.byType(Tile), findsNothing);
+    expect(pill('Ronni'), findsOneWidget);
+    expect(pill('Rocky'), findsOneWidget);
+    expect(emoteInRow('roPog'), findsOneWidget);
+    // Side by side, with the emotes below them.
+    expect(tester.getCenter(pill('Rocky')).dy, tester.getCenter(pill('Ronni')).dy);
+    expect(tester.getTopLeft(emoteInRow('roPog')).dy, greaterThan(tester.getBottomLeft(pill('Ronni')).dy));
+    // Both rows start at the card's left edge.
+    final firstPill = tester.getTopLeft(find.ancestor(of: pill('Rocky'), matching: find.byType(Tooltip))).dx;
+    final firstEmote = tester.getTopLeft(emoteInRow('roHype')).dx;
+    expect((firstPill - firstEmote).abs(), lessThan(8.0));
+
+    await tester.tap(pill('Ronni'));
+    await tester.pump();
+    expect(tester.widget<TextField>(composer()).controller!.text, 'hi ronni ');
+
+    await type('hi ro');
+    await tester.tap(emoteInRow('roPog'));
+    await tester.pump();
+    expect(tester.widget<TextField>(composer()).controller!.text, 'hi roPog ');
+
+    chatSettings.autocompletionStyle = AutocompletionStyle.off;
+    await type('hi ro');
+    expect(find.byType(Tile), findsNothing);
+    expect(pill('Ronni'), findsNothing);
+    expect(emoteInRow('roPog'), findsNothing);
+
     await finish(tester);
   });
 
