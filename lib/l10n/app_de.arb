@@ -189,6 +189,8 @@
   "justDefault": "Standard",
   "notifications": "Benachrichtigungen",
   "noNotifications": "Irgendwer, irgendwo wird dich eines Tages erwähnen.",
+  "clearMentionsTitle": "Liste leeren?",
+  "clearMentionsDescription": "Die Erwähnungen bleiben im Chat erhalten.",
   "mentionTooOld": "Diese Nachricht ist zu alt, um sie anzuzeigen.",
   "mentionChannelClosed": "{channel} ist nicht mehr geöffnet.",
   "backgroundNotifications": "Hintergrundbenachrichtigungen",

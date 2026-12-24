@@ -246,6 +246,8 @@
   "justDefault": "デフォルト",
   "notifications": "通知",
   "noNotifications": "いつか、どこかで、誰かがあなたにメンションしてくれるはず。",
+  "clearMentionsTitle": "リストを消去しますか？",
+  "clearMentionsDescription": "メンションはチャットに残ります。",
   "mentionTooOld": "このメッセージは古すぎるため表示できません。",
   "mentionChannelClosed": "{channel}はもう開いていません。",
   "backgroundNotifications": "バックグラウンド通知",

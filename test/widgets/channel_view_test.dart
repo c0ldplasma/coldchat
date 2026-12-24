@@ -752,7 +752,7 @@ void main() {
       for (var i = 0; i < 3; i++) {
         b.channelMessages.add(_message(i, b));
       }
-      final notifications = NotificationsCubit();
+      final notifications = NotificationsCubit(now: () => DateTime(2026, 11, 21));
       addTearDown(notifications.close);
       final uploads = UploadQueueCubit(api: offlineApi());
       addTearDown(uploads.close);
@@ -1226,6 +1226,32 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
     }
+
+    testWidgets('the bell lists new mentions first, with their channel, until they are cleared', (tester) async {
+      await showHome(tester);
+      final context = tester.element(find.byType(ChannelView));
+      final l10n = AppLocalizations.of(context);
+      final notifications = context.read<NotificationsCubit>()
+        ..add(_message(1, b))
+        ..add(_message(2, a));
+      unawaited(Modal.show(context: context, child: const NotificationsModal()));
+      await tester.pumpAndSettle();
+
+      expect(notifications.state.unread, 0);
+      final sheet = find.byType(NotificationsModal);
+      final newest = find.descendant(of: sheet, matching: find.textContaining('a · '));
+      final older = find.descendant(of: sheet, matching: find.textContaining('b · '));
+      expect(tester.getTopLeft(newest).dy, lessThan(tester.getTopLeft(older).dy));
+
+      await tester.tap(find.byTooltip(l10n.clearAll));
+      await tester.pumpAndSettle();
+      expect(notifications.state.mentions, hasLength(2));
+      await tester.tap(find.widgetWithText(TextButton, l10n.clearAll));
+      await tester.pumpAndSettle();
+      expect(notifications.state.mentions, isEmpty);
+      expect(find.text(l10n.noNotifications), findsOneWidget);
+      await finish(tester);
+    });
 
     testWidgets('tapping a mention in the bell shows it in its channel', (tester) async {
       await showHome(tester);

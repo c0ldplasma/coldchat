@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 String clockTime(DateTime time, MaterialLocalizations localizations, {bool alwaysUse24HourFormat = false}) =>
     localizations.formatTimeOfDay(TimeOfDay.fromDateTime(time), alwaysUse24HourFormat: alwaysUse24HourFormat);
 
+/// The day of [time] in short, like "Dec 23", or null if it's the same day as [now].
+String? dayUnlessToday(DateTime time, MaterialLocalizations localizations, {required DateTime now}) =>
+    DateUtils.isSameDay(time, now) ? null : localizations.formatShortMonthDay(time);
+
 /// [clockTime] for the language and 24-hour setting of [context], for message timestamps.
 String clockTimeOf(BuildContext context, DateTime time) => clockTime(
   time,

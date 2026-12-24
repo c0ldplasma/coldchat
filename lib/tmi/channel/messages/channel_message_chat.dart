@@ -81,6 +81,9 @@ class ChannelMessageChat extends ChannelMessage with ChannelMessageUser, Channel
     build();
   }
 
+  /// The channel it was sent in. Also known without a [channel], e.g. for a stored mention of a channel left since.
+  String? get channelName => channel?.name ?? message.parameters.firstOrNull;
+
   void build() {
     badges.clear();
     splits.clear();

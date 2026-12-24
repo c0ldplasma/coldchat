@@ -246,6 +246,8 @@
   "justDefault": "Standard",
   "notifications": "Varsler",
   "noNotifications": "Noen, et sted, kommer til å nevne deg en dag.",
+  "clearMentionsTitle": "Tømme listen?",
+  "clearMentionsDescription": "Omtalene blir værende i chatten.",
   "mentionTooOld": "Denne meldingen er for gammel til å vises.",
   "mentionChannelClosed": "{channel} er ikke lenger åpen.",
   "backgroundNotifications": "Varsler i bakgrunnen",

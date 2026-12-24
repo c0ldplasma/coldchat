@@ -246,6 +246,8 @@
   "justDefault": "Varsayılan",
   "notifications": "Bildirimler",
   "noNotifications": "Biri, bir yerde, bir gün senden bahsedecek.",
+  "clearMentionsTitle": "Liste temizlensin mi?",
+  "clearMentionsDescription": "Bahsetmeler sohbette kalır.",
   "mentionTooOld": "Bu mesaj gösterilemeyecek kadar eski.",
   "mentionChannelClosed": "{channel} artık açık değil.",
   "backgroundNotifications": "Arka plan bildirimleri",

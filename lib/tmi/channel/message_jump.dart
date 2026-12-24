@@ -38,7 +38,7 @@ enum MessageJumpResult {
 /// Goes by the channel's name and the message's id: a channel left and joined again is another [Channel] with other
 /// message objects.
 MessageJumpResult jumpToMessage(Client client, ChannelMessageChat message) {
-  final name = message.channel?.name;
+  final name = message.channelName;
   final channel = [...client.channels.state, ...client.whispers.state].firstWhereOrNull((c) => c.name == name);
   if (channel == null) return MessageJumpResult.channelClosed;
 

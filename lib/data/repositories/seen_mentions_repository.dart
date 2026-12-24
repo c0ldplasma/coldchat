@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:hive_ce/hive_ce.dart';
 
-/// The mentions already shown as a notification (box `SeenMentions`: message id → time seen in milliseconds since the
-/// epoch), so a mention that comes back with the chat history on the next launch isn't notified again.
+/// The mentions already added to the bell's list, whether or not the user has read them (box `SeenMentions`: message id → time seen in milliseconds since the
+/// epoch), so a mention that comes back with the chat history isn't added again after it was cleared.
 class SeenMentionsRepository {
   static const String boxName = 'SeenMentions';
 

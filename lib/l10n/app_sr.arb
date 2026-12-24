@@ -246,6 +246,8 @@
   "justDefault": "Подразумевано",
   "notifications": "Обавештења",
   "noNotifications": "Неко, негде, једног дана ће те поменути.",
+  "clearMentionsTitle": "Испразнити листу?",
+  "clearMentionsDescription": "Помињања остају у ћаскању.",
   "mentionTooOld": "Ова порука је престара за приказ.",
   "mentionChannelClosed": "Канал {channel} више није отворен.",
   "backgroundNotifications": "Обавештења у позадини",

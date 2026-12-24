@@ -230,6 +230,8 @@
   "justDefault": "Default",
   "notifications": "Notifications",
   "noNotifications": "Someone, somewhere, will mention you someday.",
+  "clearMentionsTitle": "Clear the list?",
+  "clearMentionsDescription": "The mentions stay in the chat.",
   "mentionTooOld": "This message is too old to show.",
   "mentionChannelClosed": "{channel} is no longer open.",
   "@mentionChannelClosed": {

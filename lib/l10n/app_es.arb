@@ -246,6 +246,8 @@
   "justDefault": "Predeterminado",
   "notifications": "Notificaciones",
   "noNotifications": "Alguien, en algún lugar, te mencionará algún día.",
+  "clearMentionsTitle": "¿Vaciar la lista?",
+  "clearMentionsDescription": "Las menciones se mantienen en el chat.",
   "mentionTooOld": "Este mensaje es demasiado antiguo para mostrarlo.",
   "mentionChannelClosed": "{channel} ya no está abierto.",
   "backgroundNotifications": "Notificaciones en segundo plano",

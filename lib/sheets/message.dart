@@ -27,7 +27,8 @@ class MessageModal extends StatelessWidget {
   bool get _canDelete => message.channel?.canModerateHere ?? false;
 
   /// Reply and Mention only fill the composer, which is a login button while there is no login to send with.
-  bool get _canCompose => message.channel?.sendAvailability != SendAvailability.needsLogin;
+  /// A stored mention may be of a channel that was left since, which has no composer.
+  bool get _canCompose => message.channel != null && message.channel!.sendAvailability != SendAvailability.needsLogin;
 
   /// Closes every sheet, applies [change] to the composer draft of the message's channel and switches to that
   /// channel's tab. From inside that channel's view, the tab stays and only the sheet closes.

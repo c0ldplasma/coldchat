@@ -242,6 +242,9 @@ themselves. After changing it, run `dart run flutter_launcher_icons` and commit 
   emote or badge (`test/architecture_test.dart` checks this); avatars, thumbnails and embeds use the default cache.
   Don't override the servers' `max-age`: Twitch and FFZ can change an image under the same URL.
 - `build/` is currently untracked but present in the working tree; don't commit it.
+- **Mentions in the bell** (`NotificationsCubit`, stored in the `Mentions` box): unread until seen, which means on screen
+  in their chat (`MentionsSeenTracker`) or in the opened list. Reading one doesn't remove it: they leave after 7 days,
+  over 200 entries or with Clear all. The `SeenMentions` box only remembers which ids were already added.
 - **Whispers** (`lib/tmi/whispers/`) arrive over EventSub WebSocket (`lib/api/twitch/eventsub_socket.dart`,
   `user.whisper.message`) and are sent with Helix `POST /whispers`; IRC whispers are not used. Both need the
   `user:manage:whispers` scope, which logins from before 2.3.0 lack (they have to sign in again). Twitch has no
