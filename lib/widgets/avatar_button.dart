@@ -127,18 +127,21 @@ class _AvatarButtonState extends State<AvatarButton> {
             ),
           ),
           if (state.unread > 0)
-            Material(
-              borderRadius: BorderRadius.circular(128.0),
-              // type: SurfaceType.error,
-              color: ChatColors.unread,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 26.0, minHeight: 26.0),
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: Text(
-                    '${state.unread}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: ChatColors.onUnread),
+            // A Material takes every tap on it, even without a handler; let them through to the bell below.
+            IgnorePointer(
+              child: Material(
+                borderRadius: BorderRadius.circular(128.0),
+                // type: SurfaceType.error,
+                color: ChatColors.unread,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 26.0, minHeight: 26.0),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4.0),
+                    child: Text(
+                      '${state.unread}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: ChatColors.onUnread),
+                    ),
                   ),
                 ),
               ),
