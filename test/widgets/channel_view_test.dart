@@ -1233,8 +1233,8 @@ void main() {
       final l10n = AppLocalizations.of(context);
       final notifications = context.read<NotificationsCubit>()
         ..add(_message(1, b))
-        ..markRead({'message-1'})
         ..add(_message(2, a))
+        ..markRead({'message-1', 'message-2'})
         ..add(_message(3, a));
       unawaited(Modal.show(context: context, child: const NotificationsModal()));
       await tester.pumpAndSettle();
@@ -1252,9 +1252,10 @@ void main() {
       final tops = [for (final row in rows) tester.getTopLeft(row).dy];
       expect(tops, [...tops]..sort());
       final dots = inSheet(find.byKey(const ValueKey('new')));
-      expect(dots, findsNWidgets(2));
-      // In front of the text, not over it.
-      expect(tester.getTopRight(dots.first).dx, lessThan(tester.getTopLeft(rows[1]).dx));
+      // Only on the unread one, not on the read one of the same channel. In front of its text, not over it.
+      expect(dots, findsOneWidget);
+      expect(tester.getCenter(dots).dy, moreOrLessEquals(tester.getCenter(rows[1]).dy, epsilon: 4.0));
+      expect(tester.getTopRight(dots).dx, lessThan(tester.getTopLeft(rows[1]).dx));
 
       await tester.tap(find.byTooltip(l10n.clearAll));
       await tester.pumpAndSettle();
