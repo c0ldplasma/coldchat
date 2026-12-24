@@ -246,6 +246,8 @@
   "justDefault": "Výchozí",
   "notifications": "Oznámení",
   "noNotifications": "Někdo, někde se o tobě jednou zmíní.",
+  "clearMentionsTitle": "Vymazat seznam?",
+  "clearMentionsDescription": "Zmínky v chatu zůstanou.",
   "mentionTooOld": "Tato zpráva je příliš stará na zobrazení.",
   "mentionChannelClosed": "Kanál {channel} už není otevřený.",
   "backgroundNotifications": "Oznámení na pozadí",

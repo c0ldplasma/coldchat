@@ -246,6 +246,8 @@
   "justDefault": "기본값",
   "notifications": "알림",
   "noNotifications": "언젠가, 어디선가, 누군가 당신을 멘션할 거예요.",
+  "clearMentionsTitle": "목록을 비울까요?",
+  "clearMentionsDescription": "멘션은 채팅에 그대로 남아요.",
   "mentionTooOld": "너무 오래된 메시지라 표시할 수 없어요.",
   "mentionChannelClosed": "{channel} 채널은 더 이상 열려 있지 않아요.",
   "backgroundNotifications": "백그라운드 알림",

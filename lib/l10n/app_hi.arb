@@ -246,6 +246,8 @@
   "justDefault": "डिफ़ॉल्ट",
   "notifications": "सूचनाएं",
   "noNotifications": "कोई न कोई, कहीं न कहीं, किसी दिन आपको मेंशन करेगा।",
+  "clearMentionsTitle": "सूची साफ़ करें?",
+  "clearMentionsDescription": "मेंशन चैट में बने रहेंगे।",
   "mentionTooOld": "यह मैसेज दिखाने के लिए बहुत पुराना है।",
   "mentionChannelClosed": "{channel} अब खुला नहीं है।",
   "backgroundNotifications": "बैकग्राउंड सूचनाएं",

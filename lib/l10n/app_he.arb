@@ -246,6 +246,8 @@
   "justDefault": "ברירת מחדל",
   "notifications": "התראות",
   "noNotifications": "מישהו, איפשהו, יזכיר אותך מתישהו.",
+  "clearMentionsTitle": "לנקות את הרשימה?",
+  "clearMentionsDescription": "האזכורים יישארו בצ'אט.",
   "mentionTooOld": "ההודעה הזו ישנה מדי להצגה.",
   "mentionChannelClosed": "הערוץ {channel} כבר לא פתוח.",
   "backgroundNotifications": "התראות ברקע",

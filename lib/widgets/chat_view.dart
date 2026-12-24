@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../components/edge_fade.dart';
@@ -17,10 +16,12 @@ import '../tmi/channel/channel_message.dart';
 import '../tmi/channel/channel_messages.dart';
 import '../tmi/channel/message_jump.dart';
 import '../tmi/channel/messages/channel_message_chat.dart';
+import '../tools/list_geometry.dart';
 import '../tools/list_jump.dart';
 import 'avatar_button.dart';
 import 'chat_avatar_visibility.dart';
 import 'chat_message.dart';
+import 'mentions_seen_tracker.dart';
 
 /// The chat list's top padding. Scrolled all the way up, the oldest message has to sit below the floating search bar
 /// and avatar, which take [overlayHeight] from the top of the chat (safe area included), instead of behind them.
@@ -115,7 +116,7 @@ class _ChatViewState extends State<ChatView> {
       if (!isCurrent()) return false;
       final messages = scrollMessages ?? widget.channel.channelMessages.state;
       final position = messages.indexWhere((m) => identical(m, message));
-      final list = _builtMessages();
+      final list = builtListItems(scrollController.position);
       final first = list?.firstChild;
       final last = list?.lastChild;
       if (position < 0 || list == null || first == null || last == null) return false;
@@ -141,17 +142,6 @@ class _ChatViewState extends State<ChatView> {
       );
     }
     return false;
-  }
-
-  /// The part of the chat's list that holds the messages built right now.
-  RenderSliverMultiBoxAdaptor? _builtMessages() =>
-      _findList(scrollController.position.context.storageContext.findRenderObject());
-
-  static RenderSliverMultiBoxAdaptor? _findList(RenderObject? root) {
-    if (root is RenderSliverMultiBoxAdaptor?) return root;
-    RenderSliverMultiBoxAdaptor? found;
-    root.visitChildren((child) => found ??= _findList(child));
-    return found;
   }
 
   /// Height of the search bar row (and avatar) floating over the top of the list, measured after layout. It's laid out
@@ -215,6 +205,16 @@ class _ChatViewState extends State<ChatView> {
     scrollController.dispose();
     super.dispose();
   }
+
+  /// The user card's filtered copy of the chat doesn't count as having seen a mention.
+  Widget _trackMentions(Iterable<ChannelMessage> messages, Widget list) => widget.filter != null
+      ? list
+      : MentionsSeenTracker(
+          messages: messages,
+          controller: scrollController,
+          covered: widget.padding ?? EdgeInsets.zero,
+          child: list,
+        );
 
   @override
   Widget build(BuildContext context) => BlocListener<MessageJump, ChannelMessage?>(
@@ -281,25 +281,28 @@ class _ChatViewState extends State<ChatView> {
                   }
                   return true;
                 },
-                child: ListView.builder(
-                  // padding: MediaQuery.of(context).padding.copyWith(bottom: MediaQuery.of(context).padding.bottom + 8.0),
-                  padding: (widget.padding ?? EdgeInsets.zero).copyWith(
-                    top: chatListTopPadding(insetTop: widget.padding?.top ?? 0, overlayHeight: _overlayHeight),
-                    bottom: (widget.padding?.bottom ?? 0) + 8.0,
+                child: _trackMentions(
+                  messages,
+                  ListView.builder(
+                    // padding: MediaQuery.of(context).padding.copyWith(bottom: MediaQuery.of(context).padding.bottom + 8.0),
+                    padding: (widget.padding ?? EdgeInsets.zero).copyWith(
+                      top: chatListTopPadding(insetTop: widget.padding?.top ?? 0, overlayHeight: _overlayHeight),
+                      bottom: (widget.padding?.bottom ?? 0) + 8.0,
+                    ),
+                    reverse: true,
+                    // A chat too short to scroll would otherwise ignore drags, and the scroll notifications above are
+                    // the only way to bring back the hidden search bar, bell and avatar.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: messages.length,
+                    controller: scrollController,
+                    itemBuilder: (BuildContext context, int index) => _messageWidget(messages.elementAt(index)),
+                    findChildIndexCallback: (key) {
+                      if (key is! ObjectKey) return null;
+                      indices ??= Map.identity()
+                        ..addEntries(messages.indexed.map((entry) => MapEntry(entry.$2, entry.$1)));
+                      return indices![key.value];
+                    },
                   ),
-                  reverse: true,
-                  // A chat too short to scroll would otherwise ignore drags, and the scroll notifications above are
-                  // the only way to bring back the hidden search bar, bell and avatar.
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: messages.length,
-                  controller: scrollController,
-                  itemBuilder: (BuildContext context, int index) => _messageWidget(messages.elementAt(index)),
-                  findChildIndexCallback: (key) {
-                    if (key is! ObjectKey) return null;
-                    indices ??= Map.identity()
-                      ..addEntries(messages.indexed.map((entry) => MapEntry(entry.$2, entry.$1)));
-                    return indices![key.value];
-                  },
                 ),
               ),
             ),

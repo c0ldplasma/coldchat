@@ -246,6 +246,8 @@
   "justDefault": "Standard",
   "notifications": "Notifikationer",
   "noNotifications": "En eller anden, et eller andet sted, nævner dig en dag.",
+  "clearMentionsTitle": "Ryd listen?",
+  "clearMentionsDescription": "Omtalerne bliver i chatten.",
   "mentionTooOld": "Beskeden er for gammel til at blive vist.",
   "mentionChannelClosed": "{channel} er ikke længere åben.",
   "backgroundNotifications": "Notifikationer i baggrunden",

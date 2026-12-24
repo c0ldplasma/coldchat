@@ -246,6 +246,8 @@
   "justDefault": "Domyślny",
   "notifications": "Powiadomienia",
   "noNotifications": "Ktoś, gdzieś, kiedyś o tobie wspomni.",
+  "clearMentionsTitle": "Wyczyścić listę?",
+  "clearMentionsDescription": "Wzmianki pozostaną na czacie.",
   "mentionTooOld": "Ta wiadomość jest zbyt stara, aby ją wyświetlić.",
   "mentionChannelClosed": "Kanał {channel} nie jest już otwarty.",
   "backgroundNotifications": "Powiadomienia w tle",

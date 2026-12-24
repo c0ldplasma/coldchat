@@ -246,6 +246,8 @@
   "justDefault": "Standard",
   "notifications": "Aviseringar",
   "noNotifications": "Någon, någonstans, kommer att nämna dig en dag.",
+  "clearMentionsTitle": "Rensa listan?",
+  "clearMentionsDescription": "Omnämnandena finns kvar i chatten.",
   "mentionTooOld": "Meddelandet är för gammalt för att visas.",
   "mentionChannelClosed": "{channel} är inte längre öppen.",
   "backgroundNotifications": "Aviseringar i bakgrunden",

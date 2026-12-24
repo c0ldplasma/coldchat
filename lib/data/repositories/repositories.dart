@@ -14,6 +14,7 @@ import 'account_repository.dart';
 import 'channel_repository.dart';
 import 'custom_command_repository.dart';
 import 'emote_badge_cache_repository.dart';
+import 'mention_repository.dart';
 import 'seen_mentions_repository.dart';
 import 'settings_repository.dart';
 import 'trigger_repository.dart';
@@ -30,6 +31,7 @@ class Repositories {
   final CustomCommandRepository customCommands;
   final EmoteBadgeCacheRepository emoteBadgeCache;
   final SeenMentionsRepository seenMentions;
+  final MentionRepository mentions;
   final EmoteButtonIcon emoteButtonIcon;
 
   Repositories._({
@@ -41,6 +43,7 @@ class Repositories {
     required this.customCommands,
     required this.emoteBadgeCache,
     required this.seenMentions,
+    required this.mentions,
     required this.emoteButtonIcon,
   });
 
@@ -71,7 +74,17 @@ class Repositories {
         ? '${(await getApplicationDocumentsDirectory()).path}/${AccountRepository.iosLoginsFolder}'
         : null;
     // Open the boxes concurrently instead of serially to shave startup time off the path before the first frame.
-    final (accounts, settings, channels, whispers, triggers, customCommands, emoteBadgeCache, seenMentions) = await (
+    final (
+      accounts,
+      settings,
+      channels,
+      whispers,
+      triggers,
+      customCommands,
+      emoteBadgeCache,
+      seenMentions,
+      mentions,
+    ) = await (
       AccountRepository.open(accountsPath: accountsPath),
       SettingsRepository.open(),
       ChannelRepository.open(),
@@ -80,6 +93,7 @@ class Repositories {
       CustomCommandRepository.open(),
       EmoteBadgeCacheRepository.open(),
       SeenMentionsRepository.open(),
+      MentionRepository.open(),
     ).wait;
     if (!settings.startScreenDone &&
         startScreenAlreadyDone(hasAccount: accounts.accounts.isNotEmpty, hasChannels: channels.channels.isNotEmpty)) {
@@ -94,6 +108,7 @@ class Repositories {
       customCommands: customCommands,
       emoteBadgeCache: emoteBadgeCache,
       seenMentions: seenMentions,
+      mentions: mentions,
       emoteButtonIcon: await EmoteButtonIcon.open(settings, api),
     );
   }

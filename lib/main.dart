@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -58,7 +59,15 @@ Future<void> main() async {
             recentMessages: RecentMessages(enabled: () => repositories.settings.chatHistory, api: api),
           ),
         ),
-        BlocProvider<NotificationsCubit>(create: (context) => NotificationsCubit()),
+        BlocProvider<NotificationsCubit>(
+          create: (context) {
+            final client = context.read<Client>();
+            return NotificationsCubit(
+              repository: repositories.mentions,
+              channelNamed: (name) => client.channels.state.firstWhereOrNull((channel) => channel.name == name),
+            );
+          },
+        ),
         // Above the channel views on purpose: an upload must survive switching
         // tabs and must never be awaited by the composer.
         BlocProvider<UploadQueueCubit>(create: (context) => UploadQueueCubit(api: api)),

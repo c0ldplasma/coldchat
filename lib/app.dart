@@ -63,12 +63,27 @@ class _AppState extends State<App> with WidgetsBindingObserver implements Client
         // previous session (e.g. when it comes back via history on launch).
         final seenMentions = context.read<SeenMentionsRepository>();
         if (!seenMentions.contains(message.id)) {
-          context.read<NotificationsCubit>().add(message);
           seenMentions.markSeen(message.id);
+          _addMention(message);
         }
       }
     }
     return message;
+  }
+
+  /// Adds [message] to the bell's list once the chat shows it, if its chat is open. That way it's read in the same
+  /// frame it's counted in, and the badge doesn't flash up for a mention the user is looking at.
+  void _addMention(ChannelMessageChat message) {
+    final notifications = context.read<NotificationsCubit>();
+    final binding = WidgetsBinding.instance;
+    // No frames are drawn in the background.
+    if (binding.lifecycleState != null && binding.lifecycleState != AppLifecycleState.resumed) {
+      notifications.add(message);
+      return;
+    }
+    binding
+      ..addPostFrameCallback((_) => notifications.add(message))
+      ..ensureVisualUpdate();
   }
 
   @override

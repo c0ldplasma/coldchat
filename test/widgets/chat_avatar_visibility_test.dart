@@ -5,7 +5,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _TestNotificationsCubit extends NotificationsCubit {
-  void setUnread(int unread) => emit(state.copyWith(unread: unread));
+  void setUnread(int unread) => emit(_Unread(unread));
+}
+
+/// [unread] unread mentions, without the messages.
+class _Unread extends NotificationsCubitState {
+  final int _count;
+
+  _Unread(this._count) : super(const []);
+
+  @override
+  int get unread => _count;
 }
 
 void main() {

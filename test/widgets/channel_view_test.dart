@@ -752,7 +752,7 @@ void main() {
       for (var i = 0; i < 3; i++) {
         b.channelMessages.add(_message(i, b));
       }
-      final notifications = NotificationsCubit();
+      final notifications = NotificationsCubit(now: () => DateTime(2026, 11, 21));
       addTearDown(notifications.close);
       final uploads = UploadQueueCubit(api: offlineApi());
       addTearDown(uploads.close);
@@ -1219,13 +1219,79 @@ void main() {
       unawaited(Modal.show(context: context, child: const NotificationsModal()));
       await tester.pumpAndSettle();
       final message = find.descendant(of: find.byType(NotificationsModal), matching: find.byType(ChatMessage));
-      // The end of the line; the start is the user name, which opens the user card.
-      await tester.tapAt(tester.getCenter(message));
+      // Next to the text: the whole row is the message's, except for the user name, which opens the user card.
+      await tester.tapAt(tester.getRect(message).centerRight - const Offset(8.0, 0.0));
       // The sheet closes, the tab slides in and the chat scrolls.
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
     }
+
+    testWidgets('the bell lists new mentions first, under their channel, until they are cleared', (tester) async {
+      await showHome(tester);
+      final context = tester.element(find.byType(ChannelView));
+      final l10n = AppLocalizations.of(context);
+      final notifications = context.read<NotificationsCubit>()
+        ..add(_message(1, b))
+        ..add(_message(2, a))
+        ..markRead({'message-1', 'message-2'})
+        ..add(_message(3, a));
+      unawaited(Modal.show(context: context, child: const NotificationsModal()));
+      await tester.pumpAndSettle();
+
+      expect(notifications.state.unread, 0);
+      Finder inSheet(Finder finder) => find.descendant(of: find.byType(NotificationsModal), matching: finder);
+      // One title for both of #a, and the day in front of each message, as they are from months ago.
+      final rows = [
+        inSheet(find.text('a')),
+        inSheet(find.textContaining(RegExp(r'Nov 20 .*message 3 $'), findRichText: true)),
+        inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 2 $'), findRichText: true)),
+        inSheet(find.text('b')),
+        inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 1 $'), findRichText: true)),
+      ];
+      final tops = [for (final row in rows) tester.getTopLeft(row).dy];
+      expect(tops, [...tops]..sort());
+      final dots = inSheet(find.byKey(const ValueKey('unread dot')));
+      // Only on the unread one, not on the read one of the same channel. It starts where the text of the others does, so
+      // the messages have the same spacing as in the chat.
+      expect(dots, findsOneWidget);
+      expect(find.descendant(of: rows[1], matching: dots), findsOneWidget);
+      expect(tester.getTopLeft(dots).dx, moreOrLessEquals(tester.getTopLeft(rows[2]).dx, epsilon: 0.5));
+
+      await tester.tap(find.byTooltip(l10n.clearAll));
+      await tester.pumpAndSettle();
+      expect(notifications.state.mentions, hasLength(3));
+      await tester.tap(find.widgetWithText(TextButton, l10n.clearAll));
+      await tester.pumpAndSettle();
+      expect(notifications.state.mentions, isEmpty);
+      expect(find.text(l10n.noNotifications), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('the title and the clear button of the bell\'s list stay put while the mentions scroll', (
+      tester,
+    ) async {
+      await showHome(tester);
+      final context = tester.element(find.byType(ChannelView));
+      final l10n = AppLocalizations.of(context);
+      final notifications = context.read<NotificationsCubit>();
+      for (var i = 0; i < 60; i++) {
+        notifications.add(_message(i, b));
+      }
+      unawaited(Modal.show(context: context, child: const NotificationsModal()));
+      await tester.pumpAndSettle();
+      final title = tester.getTopLeft(find.text(l10n.notifications));
+      final newest = find.textContaining('message 59 ', findRichText: true);
+      expect(newest, findsOneWidget);
+
+      await tester.drag(newest, const Offset(0.0, -400.0));
+      await tester.pumpAndSettle();
+
+      expect(newest.hitTestable(), findsNothing);
+      expect(tester.getTopLeft(find.text(l10n.notifications)), title);
+      expect(find.byTooltip(l10n.clearAll).hitTestable(), findsOneWidget);
+      await finish(tester);
+    });
 
     testWidgets('tapping a mention in the bell shows it in its channel', (tester) async {
       await showHome(tester);

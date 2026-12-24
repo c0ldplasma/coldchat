@@ -143,6 +143,12 @@ class ChatMessage extends StatefulWidget {
   /// Called on a tap on the message, besides its user name, links and emotes.
   final VoidCallback? onTap;
 
+  /// Whether to put the day in front of a message that isn't from today, also when timestamps are off.
+  final bool showDay;
+
+  /// Whether to start the message with the red dot of an unread one.
+  final bool showDot;
+
   /// Whether to point out the message with a [Flash].
   final bool flash;
 
@@ -151,6 +157,8 @@ class ChatMessage extends StatefulWidget {
     required this.message,
     this.renderMentions = true,
     this.onTap,
+    this.showDay = false,
+    this.showDot = false,
     this.flash = false,
   });
 
@@ -324,6 +332,9 @@ class _ChatMessageState extends State<ChatMessage> {
   );
 
   Widget _buildMessageContent(ChannelMessageChat message, MessageAppearance messageAppearance) {
+    final day = widget.showDay
+        ? dayUnlessToday(message.dateTime, MaterialLocalizations.of(context), now: DateTime.now())
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -370,9 +381,22 @@ class _ChatMessageState extends State<ChatMessage> {
         Text.rich(
           TextSpan(
             children: [
-              if (messageAppearance.timestamps)
+              if (widget.showDot)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: EdgeInsets.only(right: 6.0 * messageAppearance.scale),
+                    child: DecoratedBox(
+                      key: const ValueKey('unread dot'),
+                      decoration: const BoxDecoration(color: ChatColors.unread, shape: BoxShape.circle),
+                      child: SizedBox.square(dimension: 8.0 * messageAppearance.scale),
+                    ),
+                  ),
+                ),
+              if (day != null || messageAppearance.timestamps)
                 TextSpan(
-                  text: '${clockTimeOf(context, message.dateTime)}  ',
+                  text:
+                      '${[?day, if (messageAppearance.timestamps) clockTimeOf(context, message.dateTime)].join(' ')}  ',
                   style: TextStyle(
                     color: ChatColors.of(context).muted,
                     fontSize: (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14.0) * messageAppearance.scale,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:coldchat/data/notifications_cubit.dart';
@@ -47,6 +48,7 @@ void main() {
   group('ChatView', () {
     late Directory tempDir;
     late SettingsRepository settings;
+    late NotificationsCubit notifications;
 
     setUpAll(() async {
       Hive.registerAdapters();
@@ -86,7 +88,7 @@ void main() {
     /// Shows [channel]'s chat like the channel view does (with the status bar as its padding) or like the user card
     /// does (filtered, without padding).
     Future<void> showChat(WidgetTester tester, Channel channel, {bool filtered = false}) async {
-      final notifications = NotificationsCubit();
+      notifications = NotificationsCubit(now: () => DateTime(2026, 11, 21));
       addTearDown(notifications.close);
 
       await tester.pumpWidget(
@@ -322,6 +324,104 @@ void main() {
         channel.channelMessages.add(_message(200));
         await tester.pump();
         expect(tester.getTopLeft(find.byKey(ObjectKey(messages[20]))), top);
+        await finish(tester);
+      });
+    });
+
+    group('an unread mention', () {
+      testWidgets('on screen is read right away', (tester) async {
+        final (channel, messages) = channelWith(100);
+        await showChat(tester, channel);
+
+        notifications.add(messages.last);
+        await tester.pump();
+
+        expect(notifications.state.unread, 0);
+        expect(notifications.state.mentions, hasLength(1));
+        await finish(tester);
+      });
+
+      testWidgets('further up stays unread until the chat rests with it on screen', (tester) async {
+        final (channel, messages) = channelWith(100);
+        await showChat(tester, channel);
+        notifications.add(messages[50]);
+        await tester.pump(const Duration(seconds: 1));
+        expect(notifications.state.unread, 1);
+
+        // Past it to the very top and back, without stopping there.
+        final list = tester.state<ScrollableState>(
+          find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)),
+        );
+        for (var offset = 0.0; offset < list.position.maxScrollExtent; offset += 200.0) {
+          list.position.jumpTo(offset);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.pump(const Duration(seconds: 1));
+        expect(notifications.state.unread, 1);
+
+        channel.messageJump.request(messages[50]);
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(notifications.state.unread, 0);
+        await finish(tester);
+      });
+
+      testWidgets('that comes in while scrolled up is read once back at the bottom', (tester) async {
+        final (channel, _) = channelWith(100);
+        await showChat(tester, channel);
+        await tester.drag(find.byType(ListView), const Offset(0.0, 300.0));
+        await tester.pump(const Duration(seconds: 1));
+        final missed = _message(100);
+        channel.channelMessages.add(missed);
+        notifications.add(missed);
+        await tester.pump(const Duration(seconds: 1));
+        expect(notifications.state.unread, 1);
+
+        await tester.drag(find.byType(ListView), const Offset(0.0, -600.0));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+        expect(notifications.state.unread, 0);
+        await finish(tester);
+      });
+
+      testWidgets('behind a sheet is read once the sheet is closed', (tester) async {
+        final (channel, messages) = channelWith(10);
+        await showChat(tester, channel);
+        final context = tester.element(find.byType(ChatView));
+        unawaited(showModalBottomSheet<void>(context: context, builder: (_) => const SizedBox(height: 100.0)));
+        await tester.pumpAndSettle();
+        notifications.add(messages.last);
+        await tester.pump(const Duration(seconds: 1));
+        expect(notifications.state.unread, 1);
+
+        Navigator.of(context).pop();
+        await tester.pumpAndSettle();
+        expect(notifications.state.unread, 0);
+        await finish(tester);
+      });
+
+      testWidgets('that comes in with the app in the background is read on return', (tester) async {
+        final (channel, messages) = channelWith(10);
+        await showChat(tester, channel);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        notifications.add(messages.last);
+        await tester.pump(const Duration(seconds: 1));
+        expect(notifications.state.unread, 1);
+
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+        await tester.pump();
+        expect(notifications.state.unread, 0);
+        await finish(tester);
+      });
+
+      testWidgets("isn't read in the user card", (tester) async {
+        final (channel, messages) = channelWith(10);
+        await showChat(tester, channel, filtered: true);
+        notifications.add(messages.last);
+        await tester.pump(const Duration(seconds: 1));
+        expect(notifications.state.unread, 1);
         await finish(tester);
       });
     });

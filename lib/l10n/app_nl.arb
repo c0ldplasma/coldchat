@@ -246,6 +246,8 @@
   "justDefault": "Standaard",
   "notifications": "Meldingen",
   "noNotifications": "Iemand, ergens, gaat je ooit vermelden.",
+  "clearMentionsTitle": "Lijst wissen?",
+  "clearMentionsDescription": "De vermeldingen blijven in de chat staan.",
   "mentionTooOld": "Dit bericht is te oud om te tonen.",
   "mentionChannelClosed": "{channel} is niet meer geopend.",
   "backgroundNotifications": "Meldingen op de achtergrond",

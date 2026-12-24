@@ -246,6 +246,8 @@
   "justDefault": "По умолчанию",
   "notifications": "Уведомления",
   "noNotifications": "Кто-нибудь, где-нибудь, когда-нибудь тебя упомянет.",
+  "clearMentionsTitle": "Очистить список?",
+  "clearMentionsDescription": "Упоминания останутся в чате.",
   "mentionTooOld": "Это сообщение слишком старое, его нельзя показать.",
   "mentionChannelClosed": "Канал {channel} больше не открыт.",
   "backgroundNotifications": "Фоновые уведомления",

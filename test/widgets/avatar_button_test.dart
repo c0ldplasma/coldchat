@@ -30,8 +30,8 @@ void main() {
   testWidgets('tapping the unread badge opens the notifications', (tester) async {
     final notifications = NotificationsCubit();
     addTearDown(notifications.close);
-    // Only the count matters here; the messages themselves would need the chat's providers.
-    notifications.emit(NotificationsCubitState(messages: [], unread: 12));
+    // The list itself needs the chat's providers, so it's only checked that it opens.
+    notifications.emit(_TwelveUnread());
 
     await tester.pumpWidget(
       MultiProvider(
@@ -57,4 +57,12 @@ void main() {
     expect(find.byType(NotificationsModal), findsOneWidget);
     expect(notifications.state.unread, 0);
   });
+}
+
+/// 12 unread mentions, without the messages.
+class _TwelveUnread extends NotificationsCubitState {
+  _TwelveUnread() : super(const []);
+
+  @override
+  int get unread => 12;
 }
