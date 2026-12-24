@@ -1244,18 +1244,19 @@ void main() {
       // One title for both of #a, and the day in front of each message, as they are from months ago.
       final rows = [
         inSheet(find.text('a')),
-        inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 3 $'), findRichText: true)),
+        inSheet(find.textContaining(RegExp(r'Nov 20 .*message 3 $'), findRichText: true)),
         inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 2 $'), findRichText: true)),
         inSheet(find.text('b')),
         inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 1 $'), findRichText: true)),
       ];
       final tops = [for (final row in rows) tester.getTopLeft(row).dy];
       expect(tops, [...tops]..sort());
-      final dots = inSheet(find.byKey(const ValueKey('new')));
-      // Only on the unread one, not on the read one of the same channel. In front of its text, not over it.
+      final dots = inSheet(find.byKey(const ValueKey('unread dot')));
+      // Only on the unread one, not on the read one of the same channel. It starts where the text of the others does, so
+      // the messages have the same spacing as in the chat.
       expect(dots, findsOneWidget);
-      expect(tester.getCenter(dots).dy, moreOrLessEquals(tester.getCenter(rows[1]).dy, epsilon: 4.0));
-      expect(tester.getTopRight(dots).dx, lessThan(tester.getTopLeft(rows[1]).dx));
+      expect(find.descendant(of: rows[1], matching: dots), findsOneWidget);
+      expect(tester.getTopLeft(dots).dx, moreOrLessEquals(tester.getTopLeft(rows[2]).dx, epsilon: 0.5));
 
       await tester.tap(find.byTooltip(l10n.clearAll));
       await tester.pumpAndSettle();

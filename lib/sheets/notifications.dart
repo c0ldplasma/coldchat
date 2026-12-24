@@ -98,9 +98,13 @@ class _NotificationsModalState extends State<NotificationsModal> {
           for (final section in mentionSections(state.mentions)) ...[
             _ChannelTitle(channelName: section.first.message.channelName ?? ''),
             for (final mention in section)
-              _MentionEntry(
+              // Laid out like in the chat, with the same spacing.
+              ChatMessage(
                 key: ValueKey(mention.message.id),
-                mention: mention,
+                message: mention.message,
+                renderMentions: false,
+                showDay: true,
+                showDot: mention.isNew,
                 onTap: () => _open(mention.message),
               ),
           ],
@@ -124,39 +128,5 @@ class _ChannelTitle extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.labelLarge?.copyWith(color: ChatColors.of(context).muted),
     ),
-  );
-}
-
-/// A mention, with a dot in front if it's new.
-class _MentionEntry extends StatelessWidget {
-  final Mention mention;
-  final VoidCallback onTap;
-
-  const _MentionEntry({super.key, required this.mention, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    // The message takes the full width, so it can be tapped next to its text too.
-    fit: StackFit.passthrough,
-    children: [
-      ChatMessage(message: mention.message, renderMentions: false, showDay: true, onTap: onTap),
-      if (mention.isNew)
-        // In the message's side padding, so new and old ones line up.
-        const Positioned(
-          left: 2.0,
-          top: 0.0,
-          bottom: 0.0,
-          width: 8.0,
-          child: IgnorePointer(
-            child: Center(
-              child: DecoratedBox(
-                key: ValueKey('new'),
-                decoration: BoxDecoration(color: ChatColors.unread, shape: BoxShape.circle),
-                child: SizedBox.square(dimension: 8.0),
-              ),
-            ),
-          ),
-        ),
-    ],
   );
 }

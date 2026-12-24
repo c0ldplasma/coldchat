@@ -146,6 +146,9 @@ class ChatMessage extends StatefulWidget {
   /// Whether to put the day in front of a message that isn't from today, also when timestamps are off.
   final bool showDay;
 
+  /// Whether to start the message with the red dot of an unread one.
+  final bool showDot;
+
   /// Whether to point out the message with a [Flash].
   final bool flash;
 
@@ -155,6 +158,7 @@ class ChatMessage extends StatefulWidget {
     this.renderMentions = true,
     this.onTap,
     this.showDay = false,
+    this.showDot = false,
     this.flash = false,
   });
 
@@ -377,6 +381,18 @@ class _ChatMessageState extends State<ChatMessage> {
         Text.rich(
           TextSpan(
             children: [
+              if (widget.showDot)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: EdgeInsets.only(right: 6.0 * messageAppearance.scale),
+                    child: DecoratedBox(
+                      key: const ValueKey('unread dot'),
+                      decoration: const BoxDecoration(color: ChatColors.unread, shape: BoxShape.circle),
+                      child: SizedBox.square(dimension: 8.0 * messageAppearance.scale),
+                    ),
+                  ),
+                ),
               if (day != null || messageAppearance.timestamps)
                 TextSpan(
                   text:
