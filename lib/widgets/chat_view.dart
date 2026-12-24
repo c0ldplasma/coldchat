@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../components/edge_fade.dart';
+import '../components/flash.dart';
 import '../components/glass.dart';
 import '../components/pressable.dart';
 import '../components/size_reporter.dart';
@@ -13,7 +15,9 @@ import '../l10n/app_localizations.dart';
 import '../tmi/channel/channel.dart';
 import '../tmi/channel/channel_message.dart';
 import '../tmi/channel/channel_messages.dart';
+import '../tmi/channel/message_jump.dart';
 import '../tmi/channel/messages/channel_message_chat.dart';
+import '../tools/list_jump.dart';
 import 'avatar_button.dart';
 import 'chat_avatar_visibility.dart';
 import 'chat_message.dart';
@@ -55,8 +59,100 @@ class _ChatViewState extends State<ChatView> {
 
   void _dropMessageWidgets() => _messageWidgets = Expando();
 
-  ChatMessage _messageWidget(ChannelMessage message) =>
-      _messageWidgets[message] ??= ChatMessage(key: ObjectKey(message), message: message);
+  ChatMessage _messageWidget(ChannelMessage message) => _messageWidgets[message] ??= ChatMessage(
+    key: ObjectKey(message),
+    message: message,
+    flash: identical(message, _flashing),
+  );
+
+  /// The message a jump just went to, while it flashes.
+  ChannelMessage? _flashing;
+  Timer? _flashTimer;
+
+  void _setFlashing(ChannelMessage? message) {
+    _flashTimer?.cancel();
+    if (identical(message, _flashing)) return;
+    setState(() {
+      // Only these two need a new widget.
+      for (final changed in [?_flashing, ?message]) {
+        _messageWidgets[changed] = null;
+      }
+      _flashing = message;
+    });
+    // Over, so it doesn't flash again when it's scrolled out of view and back.
+    if (message != null) _flashTimer = Timer(Flash.duration, () => _setFlashing(null));
+  }
+
+  /// Shows the message asked for in [Channel.messageJump], if any: scrolls to it and lets it flash.
+  Future<void> _jumpToRequested() async {
+    final jump = widget.channel.messageJump;
+    final message = jump.state;
+    // The user card shows a filtered copy of the chat; jumps are for the channel's own view.
+    if (message == null || widget.filter != null) return;
+    _setFlashing(null);
+    searchFocusNode.unfocus();
+    setState(() {
+      // The message may be hidden by the search, or newer than the snapshot the chat is paused at.
+      searchController.clear();
+      scrollMessages = widget.channel.channelMessages.state;
+    });
+    final found = await _scrollTo(message, isCurrent: () => mounted && identical(jump.state, message));
+    // Off screen before it got there: the next view of the channel does it. Or replaced by a newer jump.
+    if (!mounted || !identical(jump.state, message)) return;
+    jump.done(message);
+    // At the bottom the chat goes on live, like after scrolling there by hand.
+    if (scrollController.position.pixels <= scrollController.position.minScrollExtent) {
+      setState(() => scrollMessages = null);
+    }
+    if (found) _setFlashing(message);
+  }
+
+  /// Scrolls [message] to the middle of the chat. The list only knows where the messages it has built are, so this
+  /// goes to where the message should be, looks at what got built there, and repeats that until it's the message.
+  Future<bool> _scrollTo(ChannelMessage message, {required bool Function() isCurrent}) async {
+    for (var step = 0; step < 50; step++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!isCurrent()) return false;
+      final messages = scrollMessages ?? widget.channel.channelMessages.state;
+      final position = messages.indexWhere((m) => identical(m, message));
+      final list = _builtMessages();
+      final first = list?.firstChild;
+      final last = list?.lastChild;
+      if (position < 0 || list == null || first == null || last == null) return false;
+      // The list is reversed: the newest message is at index 0.
+      final target = messages.length - 1 - position;
+      for (RenderBox? child = first; child != null; child = list.childAfter(child)) {
+        if (list.indexOf(child) != target) continue;
+        await scrollController.position.ensureVisible(child, alignment: 0.5);
+        return true;
+      }
+      final offset =
+          list.constraints.precedingScrollExtent +
+          estimatedItemOffset(
+            target: target,
+            firstIndex: list.indexOf(first),
+            firstOffset: list.childScrollOffset(first)!,
+            lastIndex: list.indexOf(last),
+            lastEnd: list.childScrollOffset(last)! + last.size.height,
+          ) -
+          scrollController.position.viewportDimension / 2;
+      scrollController.jumpTo(
+        offset.clamp(scrollController.position.minScrollExtent, scrollController.position.maxScrollExtent),
+      );
+    }
+    return false;
+  }
+
+  /// The part of the chat's list that holds the messages built right now.
+  RenderSliverMultiBoxAdaptor? _builtMessages() =>
+      _findList(scrollController.position.context.storageContext.findRenderObject());
+
+  static RenderSliverMultiBoxAdaptor? _findList(RenderObject? root) {
+    if (root is RenderSliverMultiBoxAdaptor?) return root;
+    RenderSliverMultiBoxAdaptor? found;
+    root.visitChildren((child) => found ??= _findList(child));
+    return found;
+  }
 
   /// Height of the search bar row (and avatar) floating over the top of the list, measured after layout. It's laid out
   /// even while faded out, so it stays the same whether the controls are shown or not.
@@ -93,6 +189,10 @@ class _ChatViewState extends State<ChatView> {
     unawaited(widget.channel.client.history.ensureRecentMessages(widget.channel));
     // Show the chrome a bit longer right after the view appears.
     WidgetsBinding.instance.addPostFrameCallback((_) => _showChrome(linger: _chromeStartupLinger));
+    // Asked for before this view was built, e.g. when its tab is opened for it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_jumpToRequested());
+    });
     searchFocusNode.addListener(() => setState(() {}));
     _messageAppearanceChanges = context.read<SettingsRepository>().messageAppearanceChanges
       ..addListener(_dropMessageWidgets);
@@ -108,6 +208,7 @@ class _ChatViewState extends State<ChatView> {
   @override
   void dispose() {
     _hideChromeTimer?.cancel();
+    _flashTimer?.cancel();
     _messageAppearanceChanges.removeListener(_dropMessageWidgets);
     searchController.dispose();
     searchFocusNode.dispose();
@@ -116,17 +217,26 @@ class _ChatViewState extends State<ChatView> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => BlocListener<MessageJump, ChannelMessage?>(
+    bloc: widget.channel.messageJump,
+    listener: (context, _) => unawaited(_jumpToRequested()),
+    child: _buildChat(context),
+  );
+
+  Widget _buildChat(BuildContext context) => ListenableBuilder(
     listenable: context.read<SettingsRepository>().messageAppearanceChanges,
     builder: (context, _) => BlocBuilder<ChannelMessages, List<ChannelMessage>>(
       bloc: widget.channel.channelMessages,
       buildWhen: (state1, state2) => scrollMessages == null,
-      builder: (context, state) {
+      builder: (context, _) {
+        // Not the builder's state, which stays at the last one before the chat was paused (buildWhen): back at the
+        // bottom, the messages that came in since have to show up right away.
+        final live = widget.channel.channelMessages.state;
         final searching = searchController.text.isNotEmpty;
         // Never fade out the search bar while it's in use, or the user can't
         // tell why the chat is filtered.
         final chromeShown = scrollMessages != null || _chromeVisible || searching || searchFocusNode.hasFocus;
-        var messages = (scrollMessages ?? state).reversed;
+        var messages = (scrollMessages ?? live).reversed;
         // Filter both the live list and the paused snapshot. Filtering only
         // the snapshot made the search depend on the scroll position.
         if (searching) {
@@ -160,7 +270,7 @@ class _ChatViewState extends State<ChatView> {
                   if (scrollNotification is ScrollUpdateNotification &&
                       scrollMessages == null &&
                       scrollController.position.pixels > scrollController.position.minScrollExtent) {
-                    scrollMessages = state;
+                    scrollMessages = live;
                     setState(() {});
                   }
                   if (scrollNotification is ScrollEndNotification &&

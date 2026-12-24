@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../components/flash.dart';
 import '../components/modal.dart';
 import '../components/surface.dart';
 import '../data/emote.dart';
@@ -139,10 +140,18 @@ class ChatMessage extends StatefulWidget {
   final ChannelMessage message;
   final bool renderMentions;
 
+  /// Called on a tap on the message, besides its user name, links and emotes.
+  final VoidCallback? onTap;
+
+  /// Whether to point out the message with a [Flash].
+  final bool flash;
+
   const ChatMessage({
     super.key,
     required this.message,
     this.renderMentions = true,
+    this.onTap,
+    this.flash = false,
   });
 
   @override
@@ -202,7 +211,9 @@ class _ChatMessageState extends State<ChatMessage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Flash(active: widget.flash, child: _buildMessage(context));
+
+  Widget _buildMessage(BuildContext context) {
     final messageAppearance = context.read<SettingsRepository>().messageAppearance;
     if (widget.message is ChannelMessageChat) {
       final chatMessage = widget.message as ChannelMessageChat;
@@ -215,7 +226,7 @@ class _ChatMessageState extends State<ChatMessage> {
               Surface(
                 type: SurfaceType.tertiary,
                 borderRadius: BorderRadius.circular(18.0 * messageAppearance.scale),
-                onTap: () async {},
+                onTap: widget.onTap ?? () {},
                 onLongPress: () => Modal.show(
                   context: context,
                   child: MessageModal(message: chatMessage),
@@ -268,7 +279,7 @@ class _ChatMessageState extends State<ChatMessage> {
             : chatMessage.mentionned && widget.renderMentions
             ? SurfaceType.primary
             : SurfaceType.transparent,
-        onTap: () async {},
+        onTap: widget.onTap ?? () {},
         onLongPress: () => Modal.show(
           context: context,
           child: MessageModal(message: chatMessage),

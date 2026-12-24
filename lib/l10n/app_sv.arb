@@ -246,6 +246,8 @@
   "justDefault": "Standard",
   "notifications": "Aviseringar",
   "noNotifications": "Någon, någonstans, kommer att nämna dig en dag.",
+  "mentionTooOld": "Meddelandet är för gammalt för att visas.",
+  "mentionChannelClosed": "{channel} är inte längre öppen.",
   "backgroundNotifications": "Aviseringar i bakgrunden",
   "optionNotAvailableOnYourPlatform": "Det här alternativet finns inte på din plattform.",
   "optionNotAvailablePaywalled": "Det här alternativet är bara för ColdChat-supportrar.",

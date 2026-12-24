@@ -246,6 +246,8 @@
   "justDefault": "Standard",
   "notifications": "Varsler",
   "noNotifications": "Noen, et sted, kommer til å nevne deg en dag.",
+  "mentionTooOld": "Denne meldingen er for gammel til å vises.",
+  "mentionChannelClosed": "{channel} er ikke lenger åpen.",
   "backgroundNotifications": "Varsler i bakgrunnen",
   "optionNotAvailableOnYourPlatform": "Dette alternativet er ikke tilgjengelig på plattformen din.",
   "optionNotAvailablePaywalled": "Dette alternativet er bare for ColdChat-støttespillere.",

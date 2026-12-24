@@ -246,6 +246,8 @@
   "justDefault": "Προεπιλογή",
   "notifications": "Ειδοποιήσεις",
   "noNotifications": "Κάποιος, κάπου, κάποια μέρα θα σε αναφέρει.",
+  "mentionTooOld": "Αυτό το μήνυμα είναι πολύ παλιό για να εμφανιστεί.",
+  "mentionChannelClosed": "Το {channel} δεν είναι πλέον ανοιχτό.",
   "backgroundNotifications": "Ειδοποιήσεις στο παρασκήνιο",
   "optionNotAvailableOnYourPlatform": "Αυτή η επιλογή δεν είναι διαθέσιμη στην πλατφόρμα σου.",
   "optionNotAvailablePaywalled": "Αυτή η επιλογή είναι μόνο για όσους υποστηρίζουν το ColdChat.",

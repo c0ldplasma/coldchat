@@ -246,6 +246,8 @@
   "justDefault": "По умолчанию",
   "notifications": "Уведомления",
   "noNotifications": "Кто-нибудь, где-нибудь, когда-нибудь тебя упомянет.",
+  "mentionTooOld": "Это сообщение слишком старое, его нельзя показать.",
+  "mentionChannelClosed": "Канал {channel} больше не открыт.",
   "backgroundNotifications": "Фоновые уведомления",
   "optionNotAvailableOnYourPlatform": "Эта функция недоступна на твоей платформе.",
   "optionNotAvailablePaywalled": "Эта функция только для тех, кто поддерживает ColdChat.",
