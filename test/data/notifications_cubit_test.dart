@@ -12,9 +12,9 @@ import '../tmi/client/fake_client.dart';
 
 final _now = DateTime(2026, 12, 24, 12);
 
-ChannelMessageChat _message(String id, {Duration age = Duration.zero}) => ChannelMessageChat(
+ChannelMessageChat _message(String id, {Duration age = Duration.zero, String channel = '#a'}) => ChannelMessageChat(
   message: irc.Message.fromEvent(
-    '@display-name=Ronni;id=$id;user-id=1337 :ronni!ronni@ronni.tmi.twitch.tv PRIVMSG #a :hi there $id',
+    '@display-name=Ronni;id=$id;user-id=1337 :ronni!ronni@ronni.tmi.twitch.tv PRIVMSG $channel :hi there $id',
   ),
   dateTime: _now.subtract(age),
 );
@@ -56,6 +56,22 @@ void main() {
       expect(kept, hasLength(maxMentions));
       expect(kept.first.message.id, '5');
     });
+  });
+
+  test('mentionSections groups what follows each other in the same channel, newest first', () {
+    Mention mention(String id, String channel) => Mention(_message(id, channel: channel), unread: false);
+    final sections = mentionSections([
+      mention('1', '#a'),
+      mention('2', '#b'),
+      mention('3', '#a'),
+      mention('4', '#a'),
+    ]);
+    expect(sections.map(_ids), [
+      ['4', '3'],
+      ['2'],
+      ['1'],
+    ]);
+    expect(mentionSections([]), isEmpty);
   });
 
   group('NotificationsCubit', () {

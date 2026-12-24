@@ -7,7 +7,6 @@ import '../theme/coldchat_theme.dart';
 import '../tmi/channel/message_jump.dart';
 import '../tmi/channel/messages/channel_message_chat.dart';
 import '../tmi/client/client.dart';
-import '../tools/clock_time.dart';
 import '../widgets/chat_message.dart';
 import 'components/modal_header.dart';
 
@@ -96,19 +95,39 @@ class _NotificationsModalState extends State<NotificationsModal> {
             Center(child: Text(l10n.noNotifications)),
             const SizedBox(height: 16.0),
           ],
-          for (final mention in state.mentions.reversed)
-            _MentionEntry(
-              key: ValueKey(mention.message.id),
-              mention: mention,
-              onTap: () => _open(mention.message),
-            ),
+          for (final section in mentionSections(state.mentions)) ...[
+            _ChannelTitle(channelName: section.first.message.channelName ?? ''),
+            for (final mention in section)
+              _MentionEntry(
+                key: ValueKey(mention.message.id),
+                mention: mention,
+                onTap: () => _open(mention.message),
+              ),
+          ],
         ],
       );
     },
   );
 }
 
-/// A mention under the name of its channel, with a dot if it's new.
+/// The channel the mentions below it are from.
+class _ChannelTitle extends StatelessWidget {
+  final String channelName;
+
+  const _ChannelTitle({required this.channelName});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12.0, 12.0, 12.0, 2.0),
+    child: Text(
+      channelName.replaceFirst('#', ''),
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(color: ChatColors.of(context).muted),
+    ),
+  );
+}
+
+/// A mention, with a dot in front if it's new.
 class _MentionEntry extends StatelessWidget {
   final Mention mention;
   final VoidCallback onTap;
@@ -116,42 +135,28 @@ class _MentionEntry extends StatelessWidget {
   const _MentionEntry({super.key, required this.mention, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    final message = mention.message;
-    final channel = (message.channelName ?? '').replaceFirst('#', '');
-    final day = dayUnlessToday(message.dateTime, MaterialLocalizations.of(context), now: DateTime.now());
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-              child: Row(
-                children: [
-                  if (mention.isNew) ...[
-                    const DecoratedBox(
-                      decoration: BoxDecoration(color: ChatColors.unread, shape: BoxShape.circle),
-                      child: SizedBox.square(dimension: 8.0),
-                    ),
-                    const SizedBox(width: 6.0),
-                  ],
-                  Expanded(
-                    child: Text(
-                      day == null ? channel : '$channel · $day',
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: ChatColors.of(context).muted),
-                    ),
-                  ),
-                ],
+  Widget build(BuildContext context) => Stack(
+    // The message takes the full width, so it can be tapped next to its text too.
+    fit: StackFit.passthrough,
+    children: [
+      ChatMessage(message: mention.message, renderMentions: false, showDay: true, onTap: onTap),
+      if (mention.isNew)
+        // In the message's side padding, so new and old ones line up.
+        const Positioned(
+          left: 2.0,
+          top: 0.0,
+          bottom: 0.0,
+          width: 8.0,
+          child: IgnorePointer(
+            child: Center(
+              child: DecoratedBox(
+                key: ValueKey('new'),
+                decoration: BoxDecoration(color: ChatColors.unread, shape: BoxShape.circle),
+                child: SizedBox.square(dimension: 8.0),
               ),
             ),
-            ChatMessage(message: message, renderMentions: false, onTap: onTap),
-          ],
+          ),
         ),
-      ),
-    );
-  }
+    ],
+  );
 }

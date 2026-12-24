@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
 
+import 'package:collection/collection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../irc/message.dart' as irc;
@@ -121,6 +122,12 @@ class NotificationsCubit extends Cubit<NotificationsCubitState> {
     );
   }
 }
+
+/// [mentions] (oldest first) as the bell's list shows them: newest first, in sections of mentions that follow each other
+/// in the same channel. A channel gets another section when mentions of others are in between.
+List<List<Mention>> mentionSections(List<Mention> mentions) => [
+  ...mentions.reversed.splitBetween((a, b) => a.message.channelName != b.message.channelName),
+];
 
 /// How long a mention stays in the bell's list, read or not.
 const Duration mentionLifetime = Duration(days: 7);

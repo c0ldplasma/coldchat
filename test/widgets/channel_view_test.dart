@@ -1219,33 +1219,46 @@ void main() {
       unawaited(Modal.show(context: context, child: const NotificationsModal()));
       await tester.pumpAndSettle();
       final message = find.descendant(of: find.byType(NotificationsModal), matching: find.byType(ChatMessage));
-      // The end of the line; the start is the user name, which opens the user card.
-      await tester.tapAt(tester.getCenter(message));
+      // Next to the text: the whole row is the message's, except for the user name, which opens the user card.
+      await tester.tapAt(tester.getRect(message).centerRight - const Offset(8.0, 0.0));
       // The sheet closes, the tab slides in and the chat scrolls.
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
     }
 
-    testWidgets('the bell lists new mentions first, with their channel, until they are cleared', (tester) async {
+    testWidgets('the bell lists new mentions first, under their channel, until they are cleared', (tester) async {
       await showHome(tester);
       final context = tester.element(find.byType(ChannelView));
       final l10n = AppLocalizations.of(context);
       final notifications = context.read<NotificationsCubit>()
         ..add(_message(1, b))
-        ..add(_message(2, a));
+        ..markRead({'message-1'})
+        ..add(_message(2, a))
+        ..add(_message(3, a));
       unawaited(Modal.show(context: context, child: const NotificationsModal()));
       await tester.pumpAndSettle();
 
       expect(notifications.state.unread, 0);
-      final sheet = find.byType(NotificationsModal);
-      final newest = find.descendant(of: sheet, matching: find.textContaining('a · '));
-      final older = find.descendant(of: sheet, matching: find.textContaining('b · '));
-      expect(tester.getTopLeft(newest).dy, lessThan(tester.getTopLeft(older).dy));
+      Finder inSheet(Finder finder) => find.descendant(of: find.byType(NotificationsModal), matching: finder);
+      // One title for both of #a, and the day in front of each message, as they are from months ago.
+      final rows = [
+        inSheet(find.text('a')),
+        inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 3 $'), findRichText: true)),
+        inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 2 $'), findRichText: true)),
+        inSheet(find.text('b')),
+        inSheet(find.textContaining(RegExp(r'^Nov 20 .*message 1 $'), findRichText: true)),
+      ];
+      final tops = [for (final row in rows) tester.getTopLeft(row).dy];
+      expect(tops, [...tops]..sort());
+      final dots = inSheet(find.byKey(const ValueKey('new')));
+      expect(dots, findsNWidgets(2));
+      // In front of the text, not over it.
+      expect(tester.getTopRight(dots.first).dx, lessThan(tester.getTopLeft(rows[1]).dx));
 
       await tester.tap(find.byTooltip(l10n.clearAll));
       await tester.pumpAndSettle();
-      expect(notifications.state.mentions, hasLength(2));
+      expect(notifications.state.mentions, hasLength(3));
       await tester.tap(find.widgetWithText(TextButton, l10n.clearAll));
       await tester.pumpAndSettle();
       expect(notifications.state.mentions, isEmpty);
