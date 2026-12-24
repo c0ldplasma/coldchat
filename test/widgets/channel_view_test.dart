@@ -1268,6 +1268,31 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('the title and the clear button of the bell\'s list stay put while the mentions scroll', (
+      tester,
+    ) async {
+      await showHome(tester);
+      final context = tester.element(find.byType(ChannelView));
+      final l10n = AppLocalizations.of(context);
+      final notifications = context.read<NotificationsCubit>();
+      for (var i = 0; i < 60; i++) {
+        notifications.add(_message(i, b));
+      }
+      unawaited(Modal.show(context: context, child: const NotificationsModal()));
+      await tester.pumpAndSettle();
+      final title = tester.getTopLeft(find.text(l10n.notifications));
+      final newest = find.textContaining('message 59 ', findRichText: true);
+      expect(newest, findsOneWidget);
+
+      await tester.drag(newest, const Offset(0.0, -400.0));
+      await tester.pumpAndSettle();
+
+      expect(newest.hitTestable(), findsNothing);
+      expect(tester.getTopLeft(find.text(l10n.notifications)), title);
+      expect(find.byTooltip(l10n.clearAll).hitTestable(), findsOneWidget);
+      await finish(tester);
+    });
+
     testWidgets('tapping a mention in the bell shows it in its channel', (tester) async {
       await showHome(tester);
       for (var i = 3; i < 300; i++) {

@@ -75,8 +75,9 @@ class _NotificationsModalState extends State<NotificationsModal> {
   Widget build(BuildContext context) => BlocBuilder<NotificationsCubit, NotificationsCubitState>(
     builder: (context, state) {
       final l10n = AppLocalizations.of(context);
-      return ListView(
-        shrinkWrap: true,
+      // The header stays put; only the mentions below it scroll when they don't fit.
+      return Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           ModalHeader(
             title: l10n.notifications,
@@ -88,26 +89,33 @@ class _NotificationsModalState extends State<NotificationsModal> {
                     onPressed: _confirmClear,
                   ),
           ),
-          if (state.mentions.isEmpty) ...[
-            const SizedBox(height: 16.0),
-            const Center(child: Icon(Icons.info_outline)),
-            const SizedBox(height: 6.0),
-            Center(child: Text(l10n.noNotifications)),
-            const SizedBox(height: 16.0),
-          ],
-          for (final section in mentionSections(state.mentions)) ...[
-            _ChannelTitle(channelName: section.first.message.channelName ?? ''),
-            for (final mention in section)
-              // Laid out like in the chat, with the same spacing.
-              ChatMessage(
-                key: ValueKey(mention.message.id),
-                message: mention.message,
-                renderMentions: false,
-                showDay: true,
-                showDot: mention.isNew,
-                onTap: () => _open(mention.message),
-              ),
-          ],
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                if (state.mentions.isEmpty) ...[
+                  const SizedBox(height: 16.0),
+                  const Center(child: Icon(Icons.info_outline)),
+                  const SizedBox(height: 6.0),
+                  Center(child: Text(l10n.noNotifications)),
+                  const SizedBox(height: 16.0),
+                ],
+                for (final section in mentionSections(state.mentions)) ...[
+                  _ChannelTitle(channelName: section.first.message.channelName ?? ''),
+                  for (final mention in section)
+                    // Laid out like in the chat, with the same spacing.
+                    ChatMessage(
+                      key: ValueKey(mention.message.id),
+                      message: mention.message,
+                      renderMentions: false,
+                      showDay: true,
+                      showDot: mention.isNew,
+                      onTap: () => _open(mention.message),
+                    ),
+                ],
+              ],
+            ),
+          ),
         ],
       );
     },
