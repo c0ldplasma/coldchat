@@ -100,8 +100,8 @@ class _NotificationsModalState extends State<NotificationsModal> {
                   Center(child: Text(l10n.noNotifications)),
                   const SizedBox(height: 16.0),
                 ],
-                for (final section in mentionSections(state.mentions)) ...[
-                  _ChannelTitle(channelName: section.first.message.channelName ?? ''),
+                for (final (index, section) in mentionSections(state.mentions).indexed) ...[
+                  _ChannelTitle(channelName: section.first.message.channelName ?? '', first: index == 0),
                   for (final mention in section)
                     // Laid out like in the chat, with the same spacing.
                     ChatMessage(
@@ -126,11 +126,14 @@ class _NotificationsModalState extends State<NotificationsModal> {
 class _ChannelTitle extends StatelessWidget {
   final String channelName;
 
-  const _ChannelTitle({required this.channelName});
+  /// The first one is right below the sheet's header, which has enough space around it already.
+  final bool first;
+
+  const _ChannelTitle({required this.channelName, required this.first});
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12.0, 12.0, 12.0, 2.0),
+    padding: EdgeInsets.fromLTRB(12.0, first ? 0.0 : 12.0, 12.0, 2.0),
     child: Text(
       channelName.replaceFirst('#', ''),
       overflow: TextOverflow.ellipsis,
