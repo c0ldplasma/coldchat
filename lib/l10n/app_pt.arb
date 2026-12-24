@@ -246,6 +246,8 @@
   "justDefault": "Padrão",
   "notifications": "Notificações",
   "noNotifications": "Alguém, em algum lugar, vai te mencionar um dia.",
+  "mentionTooOld": "Esta mensagem é antiga demais para ser exibida.",
+  "mentionChannelClosed": "{channel} não está mais aberto.",
   "backgroundNotifications": "Notificações em segundo plano",
   "optionNotAvailableOnYourPlatform": "Essa opção não está disponível na sua plataforma.",
   "optionNotAvailablePaywalled": "Essa opção é só para apoiadores do ColdChat.",

@@ -24,6 +24,7 @@ import 'channel_message.dart';
 import 'channel_messages.dart';
 import 'channel_state.dart';
 import 'composer_draft.dart';
+import 'message_jump.dart';
 import 'messages/channel_message_chat.dart';
 import 'messages/channel_message_state_change.dart';
 import 'transmitter_join.dart';
@@ -67,6 +68,9 @@ class Channel extends Bloc<ChannelEvent, ChannelState> {
   /// The unsent composer text and reply target, kept here because the channel's view is disposed when its tab is
   /// off screen.
   final ComposerDraft composerDraft = ComposerDraft();
+
+  /// The message the chat view should scroll to, e.g. after a tap on a mention in the bell.
+  final MessageJump messageJump = MessageJump();
 
   CanSend? _canSendCubit;
 
@@ -193,6 +197,7 @@ class Channel extends Bloc<ChannelEvent, ChannelState> {
     }
     unawaited(_canSendCubit?.close());
     unawaited(composerDraft.close());
+    unawaited(messageJump.close());
     unawaited(transmitterJoin.close());
     return super.close();
   }

@@ -246,6 +246,8 @@
   "justDefault": "Подразумевано",
   "notifications": "Обавештења",
   "noNotifications": "Неко, негде, једног дана ће те поменути.",
+  "mentionTooOld": "Ова порука је престара за приказ.",
+  "mentionChannelClosed": "Канал {channel} више није отворен.",
   "backgroundNotifications": "Обавештења у позадини",
   "optionNotAvailableOnYourPlatform": "Ова опција није доступна на твојој платформи.",
   "optionNotAvailablePaywalled": "Ова опција је само за оне који подржавају ColdChat.",

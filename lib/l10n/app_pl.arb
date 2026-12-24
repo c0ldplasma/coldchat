@@ -246,6 +246,8 @@
   "justDefault": "Domyślny",
   "notifications": "Powiadomienia",
   "noNotifications": "Ktoś, gdzieś, kiedyś o tobie wspomni.",
+  "mentionTooOld": "Ta wiadomość jest zbyt stara, aby ją wyświetlić.",
+  "mentionChannelClosed": "Kanał {channel} nie jest już otwarty.",
   "backgroundNotifications": "Powiadomienia w tle",
   "optionNotAvailableOnYourPlatform": "Ta opcja nie jest dostępna na twojej platformie.",
   "optionNotAvailablePaywalled": "Ta opcja jest tylko dla osób wspierających ColdChat.",

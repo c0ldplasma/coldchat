@@ -246,6 +246,8 @@
   "justDefault": "デフォルト",
   "notifications": "通知",
   "noNotifications": "いつか、どこかで、誰かがあなたにメンションしてくれるはず。",
+  "mentionTooOld": "このメッセージは古すぎるため表示できません。",
+  "mentionChannelClosed": "{channel}はもう開いていません。",
   "backgroundNotifications": "バックグラウンド通知",
   "optionNotAvailableOnYourPlatform": "このオプションはお使いのプラットフォームでは利用できません。",
   "optionNotAvailablePaywalled": "このオプションはColdChatサポーター専用です。",

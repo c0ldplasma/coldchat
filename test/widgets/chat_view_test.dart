@@ -232,5 +232,98 @@ void main() {
       expect(find.text('12:09 AM  Ronni: message 9 ', findRichText: true), findsOneWidget);
       await finish(tester);
     });
+
+    testWidgets('back at the bottom, the messages that came in while scrolled up show right away', (tester) async {
+      final (channel, _) = channelWith(100);
+      await showChat(tester, channel);
+      await tester.drag(find.byType(ListView), const Offset(0.0, 300.0));
+      await tester.pump();
+      final missed = _message(100);
+      channel.channelMessages.add(missed);
+      await tester.pump();
+      expect(find.byKey(ObjectKey(missed)), findsNothing);
+
+      await tester.drag(find.byType(ListView), const Offset(0.0, -600.0));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ObjectKey(missed)), findsOneWidget);
+      await finish(tester);
+    });
+
+    group('a jump to a message', () {
+      /// Asks for [message] and lets the chat scroll there.
+      Future<void> jumpTo(WidgetTester tester, Channel channel, ChannelMessageChat message) async {
+        channel.messageJump.request(message);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+
+      bool flashes(WidgetTester tester, ChannelMessageChat message) =>
+          tester.widget<ChatMessage>(find.byKey(ObjectKey(message)).hitTestable()).flash;
+
+      testWidgets('scrolls to it from anywhere, also with messages of very different heights', (tester) async {
+        final (channel, messages) = channelWith(0);
+        for (var i = 0; i < 600; i++) {
+          final message = ChannelMessageChat(
+            message: irc.Message.fromEvent(
+              '@display-name=Ronni;id=long-$i;user-id=1337 :ronni!ronni@ronni.tmi.twitch.tv PRIVMSG #ronni '
+              ':${'word ' * (i < 300 ? 1 : 120)}',
+            ),
+            dateTime: DateTime(2026, 11, 20).add(Duration(minutes: i)),
+          );
+          messages.add(message);
+          channel.channelMessages.add(message);
+        }
+        await showChat(tester, channel);
+
+        for (final i in [0, 599, 150, 450, 10, 300]) {
+          await jumpTo(tester, channel, messages[i]);
+          expect(flashes(tester, messages[i]), isTrue, reason: 'message $i');
+          expect(channel.messageJump.state, isNull);
+        }
+        await finish(tester);
+        expect(flashes(tester, messages[300]), isFalse);
+      });
+
+      testWidgets('shows a message newer than the paused chat and clears a search hiding it', (tester) async {
+        final (channel, _) = channelWith(100);
+        await showChat(tester, channel);
+        await tester.drag(find.byType(ListView), const Offset(0.0, 300.0));
+        await tester.pump();
+        final newer = _message(100);
+        channel.channelMessages.add(newer);
+        await tester.enterText(find.byType(TextField), 'nothing has this');
+        await tester.pump();
+
+        await jumpTo(tester, channel, newer);
+
+        expect(flashes(tester, newer), isTrue);
+        // The newest message is at the bottom, where the chat goes on live.
+        final next = _message(101);
+        channel.channelMessages.add(next);
+        await tester.pump();
+        expect(find.byKey(ObjectKey(next)), findsOneWidget);
+        await finish(tester);
+      });
+
+      testWidgets('asked for before the chat is built is done once it is', (tester) async {
+        final (channel, messages) = channelWith(200);
+        channel.messageJump.request(messages[20]);
+        await showChat(tester, channel);
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(flashes(tester, messages[20]), isTrue);
+        // Paused there: a new message doesn't move the chat.
+        final top = tester.getTopLeft(find.byKey(ObjectKey(messages[20])));
+        channel.channelMessages.add(_message(200));
+        await tester.pump();
+        expect(tester.getTopLeft(find.byKey(ObjectKey(messages[20]))), top);
+        await finish(tester);
+      });
+    });
   });
 }

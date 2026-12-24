@@ -246,6 +246,8 @@
   "justDefault": "ברירת מחדל",
   "notifications": "התראות",
   "noNotifications": "מישהו, איפשהו, יזכיר אותך מתישהו.",
+  "mentionTooOld": "ההודעה הזו ישנה מדי להצגה.",
+  "mentionChannelClosed": "הערוץ {channel} כבר לא פתוח.",
   "backgroundNotifications": "התראות ברקע",
   "optionNotAvailableOnYourPlatform": "האפשרות הזו אינה זמינה בפלטפורמה שלך.",
   "optionNotAvailablePaywalled": "האפשרות הזו זמינה רק לתומכי ColdChat.",

@@ -246,6 +246,8 @@
   "justDefault": "Mặc định",
   "notifications": "Thông báo",
   "noNotifications": "Một ai đó, ở đâu đó, rồi sẽ nhắc đến bạn vào một ngày nào đó.",
+  "mentionTooOld": "Tin nhắn này quá cũ để hiển thị.",
+  "mentionChannelClosed": "{channel} không còn mở nữa.",
   "backgroundNotifications": "Thông báo chạy nền",
   "optionNotAvailableOnYourPlatform": "Tùy chọn này không khả dụng trên nền tảng của bạn.",
   "optionNotAvailablePaywalled": "Tùy chọn này chỉ dành cho người ủng hộ ColdChat.",

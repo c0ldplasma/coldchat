@@ -189,6 +189,8 @@
   "justDefault": "Standard",
   "notifications": "Benachrichtigungen",
   "noNotifications": "Irgendwer, irgendwo wird dich eines Tages erwähnen.",
+  "mentionTooOld": "Diese Nachricht ist zu alt, um sie anzuzeigen.",
+  "mentionChannelClosed": "{channel} ist nicht mehr geöffnet.",
   "backgroundNotifications": "Hintergrundbenachrichtigungen",
   "optionNotAvailableOnYourPlatform": "Diese Option ist auf deiner Plattform nicht verfügbar.",
   "optionNotAvailablePaywalled": "Diese Option ist nur für ColdChat Unterstützer.",

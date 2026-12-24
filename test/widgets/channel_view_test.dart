@@ -27,6 +27,7 @@ import 'package:coldchat/l10n/app_localizations.dart';
 import 'package:coldchat/pages/home.dart';
 import 'package:coldchat/sheets/emote.dart';
 import 'package:coldchat/sheets/message.dart';
+import 'package:coldchat/sheets/notifications.dart';
 import 'package:coldchat/sources/chat_source.dart';
 import 'package:coldchat/sources/emote_source.dart';
 import 'package:coldchat/theme/coldchat_theme.dart';
@@ -1208,6 +1209,61 @@ void main() {
       expect(find.byType(MessageModal), findsNothing);
       expect(shownChannel(tester), b);
       expect(tester.widget<TextField>(composer()).controller!.text, '@ronni');
+      await finish(tester);
+    });
+
+    /// Opens the bell's sheet with [mention] in it and taps the mention.
+    Future<void> tapInBell(WidgetTester tester, ChannelMessageChat mention) async {
+      final context = tester.element(find.byType(ChannelView));
+      context.read<NotificationsCubit>().add(mention);
+      unawaited(Modal.show(context: context, child: const NotificationsModal()));
+      await tester.pumpAndSettle();
+      final message = find.descendant(of: find.byType(NotificationsModal), matching: find.byType(ChatMessage));
+      // The end of the line; the start is the user name, which opens the user card.
+      await tester.tapAt(tester.getCenter(message));
+      // The sheet closes, the tab slides in and the chat scrolls.
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    testWidgets('tapping a mention in the bell shows it in its channel', (tester) async {
+      await showHome(tester);
+      for (var i = 3; i < 300; i++) {
+        b.channelMessages.add(_message(i, b));
+      }
+      final mention = b.channelMessages.state[50] as ChannelMessageChat;
+
+      await tapInBell(tester, mention);
+
+      expect(find.byType(NotificationsModal), findsNothing);
+      expect(shownChannel(tester), b);
+      expect(tester.widget<ChatMessage>(find.byKey(ObjectKey(mention)).hitTestable()).flash, isTrue);
+      expect(b.messageJump.state, isNull);
+      await finish(tester);
+    });
+
+    testWidgets('tapping a mention its channel no longer has shows the channel and a hint', (tester) async {
+      await showHome(tester);
+      final l10n = AppLocalizations.of(tester.element(composer()));
+
+      await tapInBell(tester, _message(99, b));
+
+      expect(shownChannel(tester), b);
+      expect(find.text(l10n.mentionTooOld), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('tapping a mention of a channel left since stays and shows a hint', (tester) async {
+      await showHome(tester);
+      final l10n = AppLocalizations.of(tester.element(composer()));
+      final left = Channel(client: client, name: '#left');
+      addTearDown(left.close);
+
+      await tapInBell(tester, _message(99, left));
+
+      expect(shownChannel(tester), a);
+      expect(find.text(l10n.mentionChannelClosed('#left')), findsOneWidget);
       await finish(tester);
     });
 

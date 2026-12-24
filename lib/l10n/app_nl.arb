@@ -246,6 +246,8 @@
   "justDefault": "Standaard",
   "notifications": "Meldingen",
   "noNotifications": "Iemand, ergens, gaat je ooit vermelden.",
+  "mentionTooOld": "Dit bericht is te oud om te tonen.",
+  "mentionChannelClosed": "{channel} is niet meer geopend.",
   "backgroundNotifications": "Meldingen op de achtergrond",
   "optionNotAvailableOnYourPlatform": "Deze optie is niet beschikbaar op jouw platform.",
   "optionNotAvailablePaywalled": "Deze optie is alleen voor ColdChat-supporters.",

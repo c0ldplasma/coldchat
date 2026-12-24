@@ -230,6 +230,15 @@
   "justDefault": "Default",
   "notifications": "Notifications",
   "noNotifications": "Someone, somewhere, will mention you someday.",
+  "mentionTooOld": "This message is too old to show.",
+  "mentionChannelClosed": "{channel} is no longer open.",
+  "@mentionChannelClosed": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "backgroundNotifications": "Background notifications",
   "optionNotAvailableOnYourPlatform": "This option is not available on your platform.",
   "optionNotAvailablePaywalled": "This option is for ColdChat supporters only.",

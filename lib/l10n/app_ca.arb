@@ -246,6 +246,8 @@
   "justDefault": "Predeterminat",
   "notifications": "Notificacions",
   "noNotifications": "Algú, en algun lloc, t'esmentarà algun dia.",
+  "mentionTooOld": "Aquest missatge és massa antic per mostrar-lo.",
+  "mentionChannelClosed": "{channel} ja no està obert.",
   "backgroundNotifications": "Notificacions en segon pla",
   "optionNotAvailableOnYourPlatform": "Aquesta opció no està disponible a la teva plataforma.",
   "optionNotAvailablePaywalled": "Aquesta opció és només per a qui dona suport a ColdChat.",

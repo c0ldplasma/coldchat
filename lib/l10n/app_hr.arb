@@ -246,6 +246,8 @@
   "justDefault": "Zadano",
   "notifications": "Obavijesti",
   "noNotifications": "Netko, negdje, jednog će te dana spomenuti.",
+  "mentionTooOld": "Ova je poruka prestara za prikaz.",
+  "mentionChannelClosed": "Kanal {channel} više nije otvoren.",
   "backgroundNotifications": "Obavijesti u pozadini",
   "optionNotAvailableOnYourPlatform": "Ova opcija nije dostupna na tvojoj platformi.",
   "optionNotAvailablePaywalled": "Ova je opcija samo za one koji podržavaju ColdChat.",
