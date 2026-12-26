@@ -8,6 +8,8 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     excludeLoginsFromBackup()
+    // No "Undo typing" alert when the phone is shaken: it closes the keyboard, and its undo does nothing in the composer.
+    application.applicationSupportsShakeToEdit = false
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
