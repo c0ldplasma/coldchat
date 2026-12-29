@@ -21,6 +21,7 @@ import '../data/filesharing/upload_queue_cubit.dart';
 import '../data/filesharing/upload_task.dart';
 import '../data/home/emote_panel_cubit.dart';
 import '../data/repositories/custom_command_repository.dart';
+import '../data/repositories/nickname_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../sheets/login.dart';
@@ -419,19 +420,21 @@ class ChannelViewState extends State<ChannelView> {
       search: typed,
       needsColon: chatSettings.emoteAutocompletionWithColon,
     );
+    final nicknames = context.read<NicknameRepository>();
     final matchingChatters = _autocompletion.chatters(
       messages: widget.channel.channelMessages.state,
       search: currentSearch,
       needsAt: chatSettings.userAutocompletionWithAt,
+      nicknameOf: (user) => nicknames.nicknameOf(id: user.id, login: user.login),
     );
 
     final rows = [
       for (final user in matchingChatters)
         AutocompletionItem(
           prefix: const Icon(Icons.person_outline_rounded),
-          title: user.displayName ?? user.login!,
+          title: nicknames.nameOf(user),
           subtitle: user.login,
-          pillLabel: chatterPillLabel(displayName: user.displayName, login: user.login!),
+          pillLabel: chatterPillLabel(displayName: nicknames.nameOf(user), login: user.login!),
           onTap: () => _complete('${user.login}'),
         ),
       for (final customCommand in context.read<CustomCommandRepository>().commandsStartingWith(
@@ -1013,7 +1016,7 @@ class _ReplyCard extends StatelessWidget {
     builder: (context, reply) {
       if (reply == null) return const SizedBox.shrink();
       final theme = Theme.of(context);
-      final name = reply.user.displayName ?? reply.user.login ?? '';
+      final name = context.read<NicknameRepository>().nameOf(reply.user);
       return _DockCard(
         child: IntrinsicHeight(
           child: Row(

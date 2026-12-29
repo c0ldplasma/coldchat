@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:coldchat/data/notifications_cubit.dart';
 import 'package:coldchat/data/repositories/account_repository.dart';
+import 'package:coldchat/data/repositories/nickname_repository.dart';
 import 'package:coldchat/data/repositories/settings_repository.dart';
 import 'package:coldchat/data/settings/message_appearance.dart';
 import 'package:coldchat/hive_registrar.g.dart';
@@ -57,6 +58,7 @@ void main() {
       await Hive.openBox<dynamic>('Settings');
       await Hive.openBox<dynamic>('AccountSettings');
       await Hive.openBox<dynamic>('TwitchAccounts');
+      await Hive.openBox<dynamic>(NicknameRepository.boxName);
       settings = SettingsRepository(Hive.box<dynamic>('Settings'));
     });
 
@@ -95,6 +97,9 @@ void main() {
         MultiProvider(
           providers: [
             Provider<SettingsRepository>.value(value: settings),
+            Provider<NicknameRepository>.value(
+              value: NicknameRepository(Hive.box<dynamic>(NicknameRepository.boxName)),
+            ),
             Provider<AccountRepository>.value(
               value: AccountRepository(Hive.box<dynamic>('TwitchAccounts'), Hive.box<dynamic>('AccountSettings')),
             ),

@@ -179,6 +179,14 @@
     "description": "User trigger sheet, under the login field: several logins can be entered at once."
   },
   "newUserTrigger": "New user trigger",
+  "nicknames": "Nicknames",
+  "nickname": "Nickname",
+  "setNickname": "Set nickname",
+  "newNickname": "New nickname",
+  "nicknameHelp": "Only you see the nickname, in place of the user's Twitch name. Leave it empty to remove it.",
+  "@nicknameHelp": {
+    "description": "Nickname sheet, under the field with the name the user gives another Twitch user."
+  },
   "ban": "Ban",
   "unban": "Unban",
   "timeoutUserForDuration": "Timeout user for {duration}",

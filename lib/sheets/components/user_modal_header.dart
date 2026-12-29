@@ -12,10 +12,14 @@ class UserModalHeader extends StatelessWidget {
   /// Shown until [profile] is there.
   final String name;
 
+  /// The nickname the user gave them, shown above the Twitch name.
+  final String? nickname;
+
   const UserModalHeader({
     super.key,
     required this.profile,
     required this.name,
+    this.nickname,
   });
 
   TwitchUser? get user => profile?.user;
@@ -64,6 +68,12 @@ class UserModalHeader extends StatelessWidget {
                             ),
                     ),
                     const SizedBox(height: 8.0),
+                    if (nickname != null)
+                      SelectableText(
+                        nickname!,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                      ),
                     SelectableText.rich(
                       TextSpan(
                         children: [

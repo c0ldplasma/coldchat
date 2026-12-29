@@ -155,6 +155,21 @@ void main() {
       expect(_logins(matcher.chatters(messages: messages, search: '@ron', needsAt: true)), ['ronni']);
     });
 
+    test('finds a chatter by nickname as well as by login', () {
+      final matcher = AutocompletionMatcher();
+      List<String?> found(String search) => _logins(
+        matcher.chatters(
+          messages: messages,
+          search: search,
+          needsAt: true,
+          nicknameOf: (user) => user.login == 'forsen' ? 'Big Bob' : null,
+        ),
+      );
+      expect(found('@big'), ['forsen']);
+      expect(found('@fors'), ['forsen']);
+      expect(found('@bob'), isEmpty);
+    });
+
     test('collects the chatters again only when the messages change, so new chatters appear', () {
       final matcher = AutocompletionMatcher();
       final first = matcher.chatters(messages: messages, search: '@', needsAt: true);

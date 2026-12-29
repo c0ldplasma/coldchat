@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../components/modal.dart';
 import '../components/tile.dart';
+import '../data/repositories/nickname_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../tmi/channel/channel.dart';
 import '../tmi/client/client_lookups.dart';
@@ -51,8 +53,13 @@ class _ChattersModalState extends State<ChattersModal> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final search = searchController.text.toLowerCase();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: context.read<NicknameRepository>().changes,
+    builder: (context, _) => _buildList(context),
+  );
+
+  Widget _buildList(BuildContext context) {
+    final nicknames = context.read<NicknameRepository>();
     return ListView(
       children: [
         ModalHeader(title: AppLocalizations.of(context).chatters),
@@ -74,26 +81,27 @@ class _ChattersModalState extends State<ChattersModal> {
             ),
           ),
         ),
-        for (final chatter in chatters.where(
-          (chatter) =>
-              chatter.login!.contains(search) || (chatter.displayName?.toLowerCase().contains(search) ?? false),
-        ))
+        for (final chatter in chatters.where((chatter) => nicknames.matches(chatter, searchController.text)))
           Tile(
             prefix: CircleAvatar(
               backgroundImage: avatarUrls[chatter.login] == null
                   ? null
                   : CachedNetworkImageProvider(avatarUrls[chatter.login]!),
               child: avatarUrls[chatter.login] == null
-                  ? Text((chatter.displayName ?? chatter.login!).characters.first.toUpperCase())
+                  ? Text(nicknames.nameOf(chatter).characters.first.toUpperCase())
                   : null,
             ),
-            title: chatter.displayName ?? chatter.login!,
+            title: nicknames.nameOf(chatter),
+            subtitle: nicknames.nicknameOf(id: chatter.id, login: chatter.login) == null
+                ? null
+                : chatter.displayName ?? chatter.login,
             onTap: () {
               unawaited(
                 Modal.show(
                   context: context,
                   child: UserModal(
                     login: chatter.login!,
+                    userId: chatter.id,
                     channel: widget.channel,
                   ),
                 ),

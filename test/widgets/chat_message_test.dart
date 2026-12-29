@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:coldchat/data/repositories/nickname_repository.dart';
 import 'package:coldchat/data/repositories/settings_repository.dart';
 import 'package:coldchat/hive_registrar.g.dart';
 import 'package:coldchat/l10n/app_localizations.dart';
@@ -13,9 +14,13 @@ import 'package:provider/provider.dart';
 import '../tmi/channel_message_chat_test.dart' show chat;
 
 late SettingsRepository settings;
+late NicknameRepository nicknames;
 
-Widget app(Widget child) => Provider<SettingsRepository>.value(
-  value: settings,
+Widget app(Widget child) => MultiProvider(
+  providers: [
+    Provider<SettingsRepository>.value(value: settings),
+    Provider<NicknameRepository>.value(value: nicknames),
+  ],
   child: MaterialApp(
     theme: ColdChatTheme.build(ColdChatTheme.defaultAccent, Brightness.dark),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -32,6 +37,7 @@ void main() {
     tempDir = Directory.systemTemp.createTempSync('coldchat_chat_message_test');
     Hive.init(tempDir.path);
     settings = await SettingsRepository.open();
+    nicknames = await NicknameRepository.open();
     // Without timestamps and badges the user name is the first thing in the message's text.
     await settings.saveMessageAppearance(
       settings.messageAppearance
@@ -59,5 +65,24 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('shows the nickname of the author as soon as one is set, and the Twitch name once it is removed', (
+    tester,
+  ) async {
+    final message = chat('hello');
+    await tester.pumpWidget(app(ChatMessage(message: message)));
+    final twitchName = message.user.displayName ?? message.user.login!;
+    expect(find.textContaining('$twitchName: ', findRichText: true), findsOneWidget);
+
+    // Real time: a box write started in the test's fake time never finishes.
+    await tester.runAsync(() => nicknames.save(userId: message.user.id, login: message.user.login!, nickname: 'Bob'));
+    await tester.pump();
+    expect(find.textContaining('Bob: ', findRichText: true), findsOneWidget);
+    expect(find.textContaining('$twitchName: ', findRichText: true), findsNothing);
+
+    await tester.runAsync(() => nicknames.save(userId: message.user.id, login: message.user.login!, nickname: ''));
+    await tester.pump();
+    expect(find.textContaining('$twitchName: ', findRichText: true), findsOneWidget);
   });
 }

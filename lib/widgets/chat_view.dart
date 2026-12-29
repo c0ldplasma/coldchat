@@ -9,6 +9,7 @@ import '../components/flash.dart';
 import '../components/glass.dart';
 import '../components/pressable.dart';
 import '../components/size_reporter.dart';
+import '../data/repositories/nickname_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../tmi/channel/channel.dart';
@@ -16,6 +17,7 @@ import '../tmi/channel/channel_message.dart';
 import '../tmi/channel/channel_messages.dart';
 import '../tmi/channel/message_jump.dart';
 import '../tmi/channel/messages/channel_message_chat.dart';
+import '../tools/chat_search.dart';
 import '../tools/list_geometry.dart';
 import '../tools/list_jump.dart';
 import 'avatar_button.dart';
@@ -240,12 +242,16 @@ class _ChatViewState extends State<ChatView> {
         // Filter both the live list and the paused snapshot. Filtering only
         // the snapshot made the search depend on the scroll position.
         if (searching) {
+          final nicknames = context.read<NicknameRepository>();
           messages = messages
               .where(
                 (element) =>
                     element is ChannelMessageChat &&
-                    '${(element.user.displayName ?? element.user.login)?.toLowerCase()}: ${element.body.toLowerCase()}'
-                        .contains(searchController.text.toLowerCase()),
+                    chatSearchMatches(
+                      searchController.text,
+                      names: [element.user.displayName ?? element.user.login ?? '', nicknames.nameOf(element.user)],
+                      body: element.body,
+                    ),
               )
               .toList();
         }

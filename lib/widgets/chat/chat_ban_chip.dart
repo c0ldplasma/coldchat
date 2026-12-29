@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../components/surface.dart';
+import '../../data/repositories/nickname_repository.dart';
 import '../../data/settings/message_appearance.dart';
 import '../../l10n/app_localizations.dart';
 import '../../tmi/channel/messages/channel_message_ban.dart';
@@ -54,7 +56,7 @@ class ChatBanChip extends StatelessWidget {
                             : TextSpan(
                                 children: [
                                   TextSpan(
-                                    text: '${message.user?.displayName} ',
+                                    text: '${context.read<NicknameRepository>().nameOf(message.user!)} ',
                                     style: const TextStyle(fontWeight: FontWeight.bold),
                                   ),
                                   if (message.duration == null)

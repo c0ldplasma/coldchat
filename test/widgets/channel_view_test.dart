@@ -15,6 +15,7 @@ import 'package:coldchat/data/notifications_cubit.dart';
 import 'package:coldchat/data/repositories/account_repository.dart';
 import 'package:coldchat/data/repositories/channel_repository.dart';
 import 'package:coldchat/data/repositories/custom_command_repository.dart';
+import 'package:coldchat/data/repositories/nickname_repository.dart';
 import 'package:coldchat/data/repositories/settings_repository.dart';
 import 'package:coldchat/data/settings/autocompletion_style.dart';
 import 'package:coldchat/data/settings/chat_settings.dart';
@@ -111,6 +112,7 @@ void main() {
     await settings.put(SettingsRepository.keyboardHeightKey, 336.0);
     await Hive.openBox<dynamic>('AccountSettings');
     await Hive.openBox<dynamic>('TwitchAccounts');
+    await Hive.openBox<dynamic>(NicknameRepository.boxName);
     await Hive.openBox<dynamic>(CustomCommandRepository.boxName);
   });
 
@@ -148,6 +150,9 @@ void main() {
         providers: [
           Provider<Client>.value(value: client),
           Provider<SettingsRepository>.value(value: settings),
+          Provider<NicknameRepository>.value(
+            value: NicknameRepository(Hive.box<dynamic>(NicknameRepository.boxName)),
+          ),
           Provider<AccountRepository>.value(
             value: AccountRepository(Hive.box<dynamic>('TwitchAccounts'), Hive.box<dynamic>('AccountSettings')),
           ),
@@ -763,6 +768,9 @@ void main() {
             Provider<Client>.value(value: client),
             Provider<ChannelRepository>.value(value: _FakeChannelRepository('#a')),
             Provider<SettingsRepository>.value(value: settings),
+            Provider<NicknameRepository>.value(
+              value: NicknameRepository(Hive.box<dynamic>(NicknameRepository.boxName)),
+            ),
             Provider<AccountRepository>.value(
               value: AccountRepository(Hive.box<dynamic>('TwitchAccounts'), Hive.box<dynamic>('AccountSettings')),
             ),

@@ -17,6 +17,7 @@ import 'emote_settings.dart';
 import 'language_selection.dart';
 import 'message_appearance.dart';
 import 'message_triggers.dart';
+import 'nicknames.dart';
 import 'user_triggers.dart';
 
 class SettingsModal extends StatelessWidget {
@@ -81,6 +82,11 @@ class SettingsModal extends StatelessWidget {
                   title: AppLocalizations.of(context).userTriggers,
                   prefix: const Icon(Icons.person_outline_rounded),
                   onTap: () => Modal.show(context: context, child: const UserTriggersModal()),
+                ),
+                Tile(
+                  title: l10n.nicknames,
+                  prefix: const Icon(Icons.badge_outlined),
+                  onTap: () => Modal.show(context: context, child: const NicknamesModal()),
                 ),
                 Tile(
                   title: AppLocalizations.of(context).language,

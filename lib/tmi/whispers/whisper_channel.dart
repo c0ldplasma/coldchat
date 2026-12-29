@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../data/emote.dart';
 import '../../sources/emoji_source.dart';
 import '../channel/channel.dart';
+import '../user.dart';
 
 /// A whisper conversation with one user. It is a [Channel] so the chat view, composer and emote picker work
 /// for it unchanged, but it is never joined over IRC: sending goes through [Whispers.send].
@@ -10,6 +11,8 @@ class WhisperChannel extends Channel {
   final String partnerId;
   String partnerLogin;
   String partnerDisplayName;
+
+  User get partner => User(id: partnerId, login: partnerLogin, displayName: partnerDisplayName);
 
   /// Whether a whisper arrived since the conversation was last looked at.
   bool unread = false;

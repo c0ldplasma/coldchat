@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../components/modal.dart';
 import '../components/tile.dart';
+import '../data/repositories/nickname_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../tmi/whispers/whisper_channel.dart';
 import 'user.dart';
@@ -25,13 +27,17 @@ class WhisperModal extends StatelessWidget {
       children: [
         Tile(
           title: AppLocalizations.of(context).userCard,
-          subtitle: conversation.partnerDisplayName,
+          subtitle: context.read<NicknameRepository>().nameOf(conversation.partner),
           prefix: const Icon(Icons.person_outline_rounded),
           onTap: () {
             unawaited(
               Modal.show(
                 context: context,
-                child: UserModal(login: conversation.partnerLogin, channel: conversation),
+                child: UserModal(
+                  login: conversation.partnerLogin,
+                  userId: conversation.partnerId,
+                  channel: conversation,
+                ),
               ),
             );
           },

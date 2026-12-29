@@ -8,6 +8,7 @@ import '../components/glass.dart';
 import '../components/modal.dart';
 import '../components/pressable.dart';
 import '../data/live/live_channels_cubit.dart';
+import '../data/repositories/nickname_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../sheets/channel.dart';
 import '../sheets/coldchat.dart';
@@ -189,6 +190,7 @@ class _WhisperLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final nicknames = context.read<NicknameRepository>();
     final unread = conversation.unread;
     final color = unread ? ChatColors.unread : null;
     return Row(
@@ -196,9 +198,12 @@ class _WhisperLabel extends StatelessWidget {
       children: [
         Icon(unread ? Icons.mark_email_unread_rounded : Icons.mail_outline_rounded, size: 18.0, color: color),
         const SizedBox(width: 6.0),
-        Text(
-          conversation.partnerDisplayName,
-          style: unread ? const TextStyle(color: ChatColors.unread, fontWeight: FontWeight.w700) : null,
+        ListenableBuilder(
+          listenable: nicknames.changes,
+          builder: (context, _) => Text(
+            nicknames.nameOf(conversation.partner),
+            style: unread ? const TextStyle(color: ChatColors.unread, fontWeight: FontWeight.w700) : null,
+          ),
         ),
       ],
     );

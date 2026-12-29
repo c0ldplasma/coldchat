@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/twitch/twitch_profile.dart';
+import '../components/modal.dart';
 import '../components/tile.dart';
+import '../data/repositories/nickname_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/coldchat_theme.dart';
 import '../tmi/channel/channel.dart';
@@ -19,15 +21,20 @@ import '../tools/duration_text.dart';
 import '../widgets/chat_view.dart';
 import 'components/user_modal_header.dart';
 import 'login.dart';
+import 'nickname.dart';
 import 'whisper_errors.dart';
 
 class UserModal extends StatefulWidget {
   final String login;
+
+  /// Known before the profile is loaded, and without a login, when the card is opened from a message.
+  final String? userId;
   final Channel? channel;
 
   const UserModal({
     super.key,
     required this.login,
+    this.userId,
     this.channel,
   });
 
@@ -72,6 +79,33 @@ class _UserModalState extends State<UserModal> {
     }
   }
 
+  /// The header and the nickname action, both of which show the nickname.
+  Widget _identity({required TwitchProfile? profile, required bool showHeader}) {
+    final nicknames = context.read<NicknameRepository>();
+    final userId = profile?.user.id ?? widget.userId;
+    return ListenableBuilder(
+      listenable: nicknames.changes,
+      builder: (context, _) {
+        final nickname = nicknames.nicknameOf(id: userId, login: widget.login);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showHeader) UserModalHeader(profile: profile, name: widget.login, nickname: nickname),
+            Tile(
+              prefix: const Icon(Icons.badge_outlined),
+              title: AppLocalizations.of(context).setNickname,
+              subtitle: nickname,
+              onTap: () => Modal.show(
+                context: context,
+                child: NicknameModal(login: widget.login, userId: userId),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<TwitchProfile?>(
     future: future,
@@ -85,7 +119,7 @@ class _UserModalState extends State<UserModal> {
         shrinkWrap: true,
         children: [
           // Without a login there is no profile, but the card still says whose it is.
-          if (loading || profile != null || !canLookUp) UserModalHeader(profile: profile, name: widget.login),
+          _identity(profile: profile, showHeader: loading || profile != null || !canLookUp),
           if (!canLookUp)
             Tile(
               prefix: const Icon(Icons.login_rounded),

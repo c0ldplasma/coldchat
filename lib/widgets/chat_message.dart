@@ -13,6 +13,7 @@ import '../components/surface.dart';
 import '../data/emote.dart';
 import '../data/emote_cache.dart';
 import '../data/inline_url.dart';
+import '../data/repositories/nickname_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/settings/message_appearance.dart';
 import '../l10n/app_localizations.dart';
@@ -29,6 +30,7 @@ import '../tmi/channel/messages/channel_message_event.dart';
 import '../tmi/channel/messages/channel_message_notice.dart';
 import '../tmi/channel/messages/channel_message_state_change.dart';
 import '../tmi/channel/messages/embeds/image_embed.dart';
+import '../tmi/user.dart';
 import '../tools/clock_time.dart';
 import 'chat/chat_ban_chip.dart';
 import 'chat/chat_notice_chip.dart';
@@ -192,6 +194,7 @@ class _ChatMessageState extends State<ChatMessage> {
         context: context,
         child: UserModal(
           login: message.message.prefix!.split('!').first,
+          userId: message.user.id,
           channel: message.channel,
         ),
       ),
@@ -219,7 +222,13 @@ class _ChatMessageState extends State<ChatMessage> {
   }
 
   @override
-  Widget build(BuildContext context) => Flash(active: widget.flash, child: _buildMessage(context));
+  Widget build(BuildContext context) => Flash(
+    active: widget.flash,
+    child: ListenableBuilder(
+      listenable: context.read<NicknameRepository>().changes,
+      builder: (context, _) => _buildMessage(context),
+    ),
+  );
 
   Widget _buildMessage(BuildContext context) {
     final messageAppearance = context.read<SettingsRepository>().messageAppearance;
@@ -320,6 +329,12 @@ class _ChatMessageState extends State<ChatMessage> {
     return Text('Unhandled message type: ${widget.message.runtimeType}'); // Not translated: a bug report, never shown.
   }
 
+  static User _repliedTo(ChannelMessageChatReplyInfo reply) => User(
+    id: reply.replyParentUserId,
+    login: reply.replyParentUserLogin,
+    displayName: reply.replyParentDisplayName,
+  );
+
   static Widget _emoteImage(Emote emote, MessageAppearance messageAppearance) => Image(
     image: CachedNetworkImageProvider(emote.mipmap.last, cacheManager: EmoteCacheManager.instance),
     height:
@@ -332,6 +347,7 @@ class _ChatMessageState extends State<ChatMessage> {
   );
 
   Widget _buildMessageContent(ChannelMessageChat message, MessageAppearance messageAppearance) {
+    final nicknames = context.read<NicknameRepository>();
     final day = widget.showDay
         ? dayUnlessToday(message.dateTime, MaterialLocalizations.of(context), now: DateTime.now())
         : null;
@@ -361,7 +377,7 @@ class _ChatMessageState extends State<ChatMessage> {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: '@${message.replyInfo?.replyParentDisplayName}: ',
+                          text: '@${nicknames.nameOf(_repliedTo(message.replyInfo!))}: ',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         TextSpan(text: '${message.replyInfo?.replyParentMsgBody}'),
@@ -425,7 +441,7 @@ class _ChatMessageState extends State<ChatMessage> {
                     ),
                   ),
               TextSpan(
-                text: '${message.user.displayName}: ',
+                text: '${nicknames.nameOf(message.user)}: ',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14.0) * messageAppearance.scale,
