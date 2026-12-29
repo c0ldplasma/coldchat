@@ -15,6 +15,7 @@ import 'channel_repository.dart';
 import 'custom_command_repository.dart';
 import 'emote_badge_cache_repository.dart';
 import 'mention_repository.dart';
+import 'nickname_repository.dart';
 import 'seen_mentions_repository.dart';
 import 'settings_repository.dart';
 import 'trigger_repository.dart';
@@ -29,6 +30,7 @@ class Repositories {
   final WhisperRepository whispers;
   final TriggerRepository triggers;
   final CustomCommandRepository customCommands;
+  final NicknameRepository nicknames;
   final EmoteBadgeCacheRepository emoteBadgeCache;
   final SeenMentionsRepository seenMentions;
   final MentionRepository mentions;
@@ -41,6 +43,7 @@ class Repositories {
     required this.whispers,
     required this.triggers,
     required this.customCommands,
+    required this.nicknames,
     required this.emoteBadgeCache,
     required this.seenMentions,
     required this.mentions,
@@ -74,26 +77,33 @@ class Repositories {
         ? '${(await getApplicationDocumentsDirectory()).path}/${AccountRepository.iosLoginsFolder}'
         : null;
     // Open the boxes concurrently instead of serially to shave startup time off the path before the first frame.
+    // Two records, because `wait` exists for at most nine futures.
     final (
-      accounts,
-      settings,
-      channels,
-      whispers,
-      triggers,
-      customCommands,
-      emoteBadgeCache,
-      seenMentions,
-      mentions,
+      (
+        accounts,
+        settings,
+        channels,
+        whispers,
+        triggers,
+        customCommands,
+        emoteBadgeCache,
+        seenMentions,
+        mentions,
+      ),
+      nicknames,
     ) = await (
-      AccountRepository.open(accountsPath: accountsPath),
-      SettingsRepository.open(),
-      ChannelRepository.open(),
-      WhisperRepository.open(),
-      TriggerRepository.open(),
-      CustomCommandRepository.open(),
-      EmoteBadgeCacheRepository.open(),
-      SeenMentionsRepository.open(),
-      MentionRepository.open(),
+      (
+        AccountRepository.open(accountsPath: accountsPath),
+        SettingsRepository.open(),
+        ChannelRepository.open(),
+        WhisperRepository.open(),
+        TriggerRepository.open(),
+        CustomCommandRepository.open(),
+        EmoteBadgeCacheRepository.open(),
+        SeenMentionsRepository.open(),
+        MentionRepository.open(),
+      ).wait,
+      NicknameRepository.open(),
     ).wait;
     if (!settings.startScreenDone &&
         startScreenAlreadyDone(hasAccount: accounts.accounts.isNotEmpty, hasChannels: channels.channels.isNotEmpty)) {
@@ -106,6 +116,7 @@ class Repositories {
       whispers: whispers,
       triggers: triggers,
       customCommands: customCommands,
+      nicknames: nicknames,
       emoteBadgeCache: emoteBadgeCache,
       seenMentions: seenMentions,
       mentions: mentions,
@@ -120,6 +131,7 @@ class Repositories {
     Provider<ChannelRepository>.value(value: channels),
     Provider<TriggerRepository>.value(value: triggers),
     Provider<CustomCommandRepository>.value(value: customCommands),
+    Provider<NicknameRepository>.value(value: nicknames),
     Provider<SeenMentionsRepository>.value(value: seenMentions),
     Provider<EmoteButtonIcon>.value(value: emoteButtonIcon),
   ];

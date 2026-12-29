@@ -24,6 +24,17 @@ extension ClientLookups on Client {
     }
   }
 
+  /// The id of the user called [login], or null without a login, for an unknown user or when the request fails.
+  Future<String?> userIdOf(String login) async {
+    final tokenData = session.apiTokenData;
+    if (tokenData == null) return null;
+    try {
+      return (await helix.forToken(tokenData).usersByLogin([login])).firstOrNull?.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The profile pictures of [logins] by login, in one batched request per 100. Empty without a login or when the
   /// request fails.
   Future<Map<String, String>> profileImageUrls(List<String> logins) async {

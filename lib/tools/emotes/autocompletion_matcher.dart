@@ -100,12 +100,14 @@ class AutocompletionMatcher {
     return _emoteMatches = [for (final match in matches) match.emote];
   }
 
-  /// The [Channel.chattersIn] [messages] whose `@login` contains [search] (lowercase), most recent first. With
+  /// The [Channel.chattersIn] [messages] whose `@login` or `@nickname` contains [search] (lowercase), most recent
+  /// first; [nicknameOf] returns the nickname the user gave a chatter. With
   /// [needsAt] (Settings → autocomplete users only with `@`) a search without a leading `@` matches nobody.
   List<User> chatters({
     required List<ChannelMessage> messages,
     required String search,
     required bool needsAt,
+    String? Function(User user)? nicknameOf,
   }) {
     if (!identical(messages, _messages)) {
       _messages = messages;
@@ -120,7 +122,9 @@ class AutocompletionMatcher {
     if (needsAt && !search.startsWith('@')) return _chatterMatches = const [];
     return _chatterMatches = [
       for (var i = 0; i < _chatters.length; i++)
-        if (_chatterKeys[i].contains(search)) _chatters[i],
+        if (_chatterKeys[i].contains(search) ||
+            '@${nicknameOf?.call(_chatters[i]) ?? ''}'.toLowerCase().contains(search))
+          _chatters[i],
     ];
   }
 }
